@@ -32,16 +32,19 @@ export async function loadKoridor(uniforms) {
       else if (C) { l[i * 3] = C.getX(i) * 4; l[i * 3 + 1] = C.getY(i) * 4; l[i * 3 + 2] = C.getZ(i) * 4; } }
     const d = new THREE.BufferGeometry(); d.setIndex(g.index); d.setAttribute('position', g.attributes.position); d.setAttribute('normal', g.attributes.normal);
     d.setAttribute('b', new THREE.BufferAttribute(b, 2)); d.setAttribute('l', new THREE.BufferAttribute(l, 3)); d.setAttribute('m', new THREE.BufferAttribute(m, 1)); dily.push(d); });
-  const mesh = new THREE.Mesh(mergeGeometries(dily), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, side: THREE.DoubleSide })); mesh.frustumCulled = false; return mesh;
+  const mesh = new THREE.Mesh(mergeGeometries(dily), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, side: THREE.DoubleSide })); mesh.frustumCulled = false;
+  // nejdřív jen hloubka: drahý shader se pak počítá jen pro to, co je opravdu vidět
+  const hloubka = new THREE.Mesh(mesh.geometry, new THREE.ShaderMaterial({ vertexShader: 'invariant gl_Position; void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(0.); }', side: THREE.DoubleSide, colorWrite: false }));
+  hloubka.frustumCulled = false; hloubka.renderOrder = -1; mesh.add(hloubka); return mesh;
 }
 
 const VS = `attribute vec2 b; attribute float m; attribute vec3 l;
-varying vec3 P; varying vec3 Nn; varying vec2 U; varying float K; varying vec3 Lt;
+varying vec3 P; varying vec3 Nn; varying vec2 U; varying float K; varying vec3 Lt; invariant gl_Position;
 void main(){ P = position; Nn = normal; U = b; K = m; Lt = l; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }`;
 
 const F = n => n.toFixed(3);
 const FS = `varying vec3 P; varying vec3 Nn; varying vec2 U; varying float K; varying vec3 Lt;
-uniform vec3 uE; uniform sampler2D uAt, uSg; uniform vec3 uC[12]; uniform float uLit,uExpo;
+uniform vec3 uE; uniform sampler2D uAt, uSg; uniform vec3 uC[12]; uniform float uLit,uExpo; uniform int uPap;
 const float OA=${F(OA)}, OB=${F(OB)}; const float GX = ${F(GX)}, FW = ${F(FW)}, R = ${F(R)}, YC = ${F(YC)};
 float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -51,7 +54,7 @@ float tubes(float z){ return smoothstep(.0,.03,abs(fract((13.9-z)/1.65+.0455)-.0
 // how much a black frame hides the light around it
 float hide(vec3 p,float side){ float o=1.; for(int k=0;k<6;k++){ vec3 f=fr(k); if(f.x*side<0.) continue; float d=max(max(p.z-f.y,f.y-FW-p.z),0.); o*=1.-.72*exp(-d*2.6)*smoothstep(2.75,2.2,p.y); } return o; }
 vec3 lines(vec3 p,vec3 n){ float e=0.; for(int i=0;i<2;i++){ float s=i==0?-1.:1.; vec2 v=vec2(s*3.3-p.x,2.74-p.y); float r=length(v); e+=max(dot(n.xy,v)/r,0.)/(r+.32); } return vec3(.98,1.,.95)*e*uLit; }
-vec3 screens(vec3 p,vec3 n){ vec3 L=vec3(0.); for(int i=0;i<12;i++){ int k=i/2; vec3 f=fr(k); float z=f.y-FW*.5+((i-2*k)==0?.5625:-.5625); vec3 v=vec3(f.x*GX,1.43,z)-p; float r=dot(v,v); vec3 q=v/sqrt(r+.01); float em=max(f.x*q.x,0.); L+=uC[i]*(max(dot(n,q),0.)*(em*1.3+.03)/(r+.5)); } return L; }
+vec3 screens(vec3 p,vec3 n){ vec3 L=vec3(0.); for(int i=0;i<12;i++){ if(uC[i].r+uC[i].g+uC[i].b<.0001) continue; int k=i/2; vec3 f=fr(k); float z=f.y-FW*.5+((i-2*k)==0?.5625:-.5625); vec3 v=vec3(f.x*GX,1.43,z)-p; float r=dot(v,v); vec3 q=v/sqrt(r+.01); float em=max(f.x*q.x,0.); L+=uC[i]*(max(dot(n,q),0.)*(em*1.3+.03)/(r+.5)); } return L; }
 vec3 vaultC(vec3 p,float aa){ float e=3.22-abs(p.x); vec3 c=vec3(.265,.190,.128)+vec3(1.45,.86,.50)*exp(-e*3.4)+vec3(.26,.155,.085)*exp(-e*1.1);
   c*=uLit; float j=max(ln((p.z+6.8)/1.65,.0035,aa/1.65),.35*exp(-pow((abs(p.x)-1.)/.008,2.))); return c*(1.-.75*j); }
 vec3 cornC(vec3 p,float aa){ float t=(p.y-2.77)/.86; vec3 c=mix(vec3(.33,.275,.20),vec3(.255,.20,.14),t)*uLit; c*=1.-.6*ln((p.z+4.36)/3.3,.0018,aa/3.3)-.12*ln((p.z+6.)/3.3,.0015,aa/3.3); return c; }
@@ -85,11 +88,11 @@ float dusk(float z){ return smoothstep(-46.,-36.,z)*smoothstep(14.,4.5,z); }
 vec3 film(vec3 c){ c*=1.12; c=c*(1.+c*.18)/(1.+c*.62); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 void main(){ vec3 V=P-uE; float dist=length(V); V/=dist; vec3 N=normalize(Nn); int m=int(K+.5); vec3 c=vec3(0.); float aa=fwidth(P.z)*1.2; float fre=pow(1.-max(dot(-V,N),0.),5.);
   vec3 L=Lt*uExpo;
-  if(m==0){ aa=fwidth(P.z); vec3 al=floorA(P,aa)*vec3(1.,1.02,1.07); c=al*(L*1.15+screens(P,N)*7.); vec3 r=reflect(V,N); if(abs(P.x)>(P.z<OA&&P.z>OB?3.4:3.6)){ float tt=(7.72-abs(P.x))/max(abs(r.x),.01); vec3 hq=P+r*tt; if(r.x*P.x>0.&&hq.y<3.) c+=trainC(hq,sign(P.x))*(.04+.25*fre); } else { vec3 od=vec3(0.); for(int i=0;i<4;i++){ vec2 j=i==0?vec2(-.030,-.052):i==1?vec2(.052,-.018):i==2?vec2(-.052,.018):vec2(.030,.052); od+=min(trace(P+vec3(0.,.012,0.),reflect(V,normalize(N+vec3(j.x,0.,j.y))),.75),vec3(1.2)); } c+=od*.25*(.045+.38*fre); } }      // matný odraz: průměr čtyř paprsků, bez zrna
+  if(m==0){ aa=fwidth(P.z); vec3 al=floorA(P,aa)*vec3(1.,1.02,1.07); c=al*(L*1.15+screens(P,N)*7.); vec3 r=reflect(V,N); if(abs(P.x)>(P.z<OA&&P.z>OB?3.4:3.6)){ float tt=(7.72-abs(P.x))/max(abs(r.x),.01); vec3 hq=P+r*tt; if(r.x*P.x>0.&&hq.y<3.) c+=trainC(hq,sign(P.x))*(.04+.25*fre); } else { vec3 od=vec3(0.); for(int i=0;i<uPap;i++){ vec2 j=i==0?vec2(-.030,-.052):i==1?vec2(.030,.052):i==2?vec2(-.052,.018):vec2(.052,-.018); od+=min(trace(P+vec3(0.,.012,0.),reflect(V,normalize(N+vec3(j.x,0.,j.y))),.75),vec3(1.2)); } c+=od/float(uPap)*(.045+.38*fre); } }      // matný odraz: průměr čtyř paprsků, bez zrna
 
   else if(m==1){ c=wallA(P,aa)*(L*.80+screens(P,N)*3.); c+=trace(P+N*.02,reflect(V,N),.05)*(.03+.42*fre); }
   else if(m==2){ c=vec3(.43,.385,.32)*(1.-.6*ln((P.z+4.36)/3.3,.0018,aa/3.3)-.14*ln((P.z+6.)/3.3,.0015,aa/3.3))*(L*vec3(1.38,1.42,1.50)+screens(P,N)*3.); }
-  else if(m==3){ float j=max(ln((P.z+6.8)/1.65,.0035,aa/1.65),.35*exp(-pow((abs(P.x)-1.)/.008,2.))); c=vec3(.42,.37,.31)*(1.-.78*j)*(L*vec3(1.48,1.54,1.66)+screens(P,N)*3.); c+=trace(P+N*.03,reflect(V,N),.12)*(.01+.30*fre); }
+  else if(m==3){ float j=max(ln((P.z+6.8)/1.65,.0035,aa/1.65),.35*exp(-pow((abs(P.x)-1.)/.008,2.))); c=vec3(.42,.37,.31)*(1.-.78*j)*(L*vec3(1.48,1.54,1.66)+screens(P,N)*3.); if(fre>.012) c+=trace(P+N*.03,reflect(V,N),.12)*.30*(fre-.012); }
   else if(m==4){ c=vec3(.005,.0055,.007)*L+trace(P+N*.03,reflect(V,N),.10)*(.012+.16*fre)+.05*screens(P,N); }
   else if(m==5){ c=trace(P+N*.02,reflect(V,N),.12+min(length(fwidth(N))*.8,.7))*.55+.10*L+.25*screens(P,N); }
   else if(m==6) c=vec3(3.4,3.6,3.4)*uLit;

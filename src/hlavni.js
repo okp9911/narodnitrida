@@ -53,12 +53,14 @@ const cisla = {}, cislo = n => cisla[n] || (cisla[n] = platno(canvas(256, 192, x
 // ---------- obrazovky: jeden velký obraz rozdělený na 12 polí ----------
 const cell = n => { const i = n - 1; return [(i % W3.COLS) * TW, (i / W3.COLS | 0) * TH]; };
 const mem = {}, lastT = {};              // paměť feedbacku pro každou obrazovku zvlášť
-const memory = n => mem[n] || (mem[n] = E.make(VELKE ? 540 : 360, VELKE ? 960 : 640));
+const memory = n => mem[n] || (mem[n] = E.make(VELKE ? 450 : 360, VELKE ? 800 : 640));
 const pres = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const napis = E.material('uniform sampler2D T; uniform vec4 uR; void main(){ gl_FragColor = texture2D(T, (gl_FragCoord.xy - uR.xy)/uR.zw); }', ['T', 'uR'], pres);
 const zhasni = E.material('uniform float uD, uH; uniform vec4 uR; void main(){ vec2 w = (gl_FragCoord.xy - uR.xy)/uR.zw; float l = exp(-pow((w.y - .5)/.0022, 2.))*smoothstep(0., .3, w.x)*smoothstep(1., .7, w.x); gl_FragColor = vec4(vec3(.75, .85, 1.)*l*uH, uD); }', ['uD', 'uH', 'uR'], pres);
 function paintTile(n, v, ph, a) {       // v = vizuál nebo null (čeká), a = jas 0–1
-  const [x, y] = cell(n), t = now(), uR = [x, y, TW, TH]; if (v) { E.step(memory(n), v, ph, clamp(t - (lastT[n] || 0), .004, .06)); lastT[n] = t; E.show(mem[n], x, y, TW, TH, atlas); } else { E.misto(x, y, TW, TH, atlas); fill(renderer); }
+  const [x, y] = cell(n), t = now(), uR = [x, y, TW, TH]; if (v) { const st = memory(n);
+    for (let i = Math.min(davka, st.rozjezd || 0); i > 0; i--, davka--) E.step(st, v, ph - st.rozjezd-- / 30, 1 / 30);      // rozjezd nového vizuálu po malých kouscích, aby se obraz nezasekl
+    E.step(st, v, ph, clamp(t - (lastT[n] || 0), .004, .14)); lastT[n] = t; E.show(mem[n], x, y, TW, TH, atlas); } else { E.misto(x, y, TW, TH, atlas); fill(renderer); }
   if (n === 1 && a) E.kresli(E.nastav(napis, { T: label, uR }));
   const cis = n > 1 && { T: cislo(n), uR: [x + TW * .05, y + TH * .03, TW * .3, TH * .1266] };
   E.kresli(E.nastav(zhasni, { uD: 1 - a, uH: (1 - a) * (.55 + .25 * Math.sin(t * .9 + n * 1.7)), uR }));
@@ -70,7 +72,7 @@ const ENTRY = { ...Forms.preset('fraktal'), freq: 1, warp: .4, chroma: 0, f: 'vr
 const slots = {}, seen = new Set(), queue = []; let mine = null, flip = 0, nova = null, ceka = null;
 const alive = s => s && now() - s.start < LIFE, on = n => n > 1 && alive(slots[n]);
 const glow = s => { const a = now() - s.start; return clamp(Math.min(a / .5, (LIFE - a) / 3), 0, 1); };
-const put = (n, v, age, ph) => { slots[n] = { v, start: now() - age, ph: ph || 0 }; if (TEL) return; const st = memory(n); st.fresh = true; E.warm(st, v, ph || 0); };
+const put = (n, v, age, ph) => { slots[n] = { v, start: now() - age, ph: ph || 0 }; if (TEL) return; const st = memory(n); st.fresh = true; st.rozjezd = 44; };
 // nejbližší volná obrazovka, přednost má ta před člověkem
 function pick(x, z, ahead) { const f = S.filter(s => s.n > 1 && !alive(slots[s.n])); if (!f.length) return 0;
   const cost = s => Math.hypot(s.x - x, s.z - z) + (ahead && (s.z - z) * ahead < 1 ? 14 : 0); return f.sort((a, b) => cost(a) - cost(b))[0].n; }
@@ -175,17 +177,22 @@ let W = 1, H = 1, q = Math.min(devicePixelRatio || 1, 2), rect = { x: 0, w: 1, h
 function layout() { W = innerWidth; H = innerHeight; const w = Math.round(W * q), h = Math.round(H * q); if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); rect = { x: 0, w: W, h: H, asp: W / H }; }
 addEventListener('resize', layout);
 const area = (x, y, w, h) => { return [Math.round(x * q), Math.round((H - y - h) * q), Math.round(w * q), Math.round(h * q)]; };
-const col = new Float32Array(36), U = { uE: { value: camera.position }, uAt: { value: atlas.texture }, uSg: { value: ostre(signT) }, uC: { value: col }, uLit: { value: 1 }, uExpo: { value: 1 } }; if (!TEL) W3.loadKoridor(U).then(m => scene.add(m));      // telefon model nenačítá, je rychlejší
+const col = new Float32Array(36), U = { uE: { value: camera.position }, uAt: { value: atlas.texture }, uSg: { value: ostre(signT) }, uC: { value: col }, uLit: { value: 1 }, uExpo: { value: 1 }, uPap: { value: 4 } }; if (!TEL) W3.loadKoridor(U).then(m => scene.add(m));      // telefon model nenačítá, je rychlejší
 let first = true;
 function corridor(t) {
-  const act = S.map(s => s.n).filter(on).sort((a, b) => Math.abs(S[a - 1].z - eye.z) - Math.abs(S[b - 1].z - eye.z)), todo = new Set(first ? S.map(s => s.n) : [...(VELKE ? [...act.slice(0, 3), ...[0, 1].map(i => act[3 + (flip * 2 + i) % Math.max(1, act.length - 3)] || 1)] : [act[0] || 1, act[1 + flip % Math.max(1, act.length - 1)] || 1]), 1 + flip % N, ...(flip % 2 ? [1] : [])]); flip++; first = false;
+  if (first || t - malovano > .03) { malovano = t; davka = 3; obrazovky(t); }      // obrazovky nejvýš 30× za sekundu, chůze plynule
+  camera.position.set(eye.x, eye.y, eye.z); camera.rotation.set(eye.pitch, -eye.yaw, 0); camera.fov = vfov(rect.asp) * 180 / Math.PI; camera.aspect = rect.asp; camera.updateProjectionMatrix();
+  renderer.setViewport(...area(0, 0, W, H)); fill(renderer); renderer.render(scene, camera);
+  if (nahrat.length && !TEL && tick % 20 === 0) { small.fresh = true; E.step(small, Forms.preset(nahrat.shift()), 1, .02); renderer.setRenderTarget(null); }      // shadery vizuálů se připraví předem
+}
+let malovano = 0, davka = 0; const nahrat = [...Forms.FORMS];
+function obrazovky(t) {
+  const act = S.map(s => s.n).filter(on).sort((a, b) => Math.abs(S[a - 1].z - eye.z) - Math.abs(S[b - 1].z - eye.z)), todo = new Set(first ? S.map(s => s.n) : [...(VELKE ? [...act.slice(0, 2), ...(act.length > 5 ? [0, 1] : [0]).map((i, _, a) => act[2 + (flip * a.length + i) % Math.max(1, act.length - 2)] || 1)] : [act[0] || 1, act[1 + flip % Math.max(1, act.length - 1)] || 1]), 1 + flip % N, ...(flip % 2 ? [1] : [])]); if (!act.length && flip % 3) { flip++; return; }     // nic nesvítí: kreslí se jen občas
+  flip++; first = false;
   const posledni = [...todo].pop(); atlas.texture.generateMipmaps = false;
   for (const n of todo) { atlas.texture.generateMipmaps = n === posledni; const s = slots[n]; if (n === 1) paintTile(1, ENTRY, t, 1); else if (on(n)) paintTile(n, s.v, s.ph + t - s.start, glow(s)); else paintTile(n, null, 0, 0); }
   renderer.setRenderTarget(null);
   col.fill(0); for (const s of S) { const v = s.n === 1 ? ENTRY : on(s.n) ? slots[s.n].v : null; if (!v) continue; const a = s.n === 1 ? .8 : glow(slots[s.n]), cs = Forms.colors(v); for (let i = 0; i < 3; i++) col[(s.n - 1) * 3 + i] = a * Math.pow((cs[0][i] + cs[1][i] + cs[2][i] + cs[3][i]) / 4, 2) * .8; }
-  
-  camera.position.set(eye.x, eye.y, eye.z); camera.rotation.set(eye.pitch, -eye.yaw, 0); camera.fov = vfov(rect.asp) * 180 / Math.PI; camera.aspect = rect.asp; camera.updateProjectionMatrix();
-  renderer.setViewport(...area(0, 0, W, H)); fill(renderer); renderer.render(scene, camera);
 }
 function status(t) {
   if (ceka && net.pripraveno()) { const v = ceka.v; ceka = null; submit({ v, x: S[0].x, z: S[0].z, ahead: -1, mine: true, ph: 0 }); }
@@ -215,7 +222,7 @@ const QMAX = q, QMIN = Math.max(Math.min(1, QMAX), QMAX * .6); let zpet = 0; let
 function frame() {
   const t = now(), dt = Math.min(.1, t - prev); prev = t; phase += dt; tick++;
   slow = slow * .95 + dt * .05; if (tick % 90 === 0 && !window.NP_TEST) {      // pomalé zařízení: rozlišení se po krocích sníží, nikdy ne pod QMIN, a když je výkon dobrý, zase se vrátí
-    if (slow > .036 && q > QMIN) { q = Math.max(QMIN, q * .85); layout(); } else if (slow < .019 && q < QMAX && zpet < 3) { zpet++; q = Math.min(QMAX, q / .85); layout(); } }
+    if (slow > .025 && U.uPap.value > 2) U.uPap.value = 2; else if (slow > .025 && q > QMIN) { q = Math.max(QMIN, q * .85); layout(); } else if (slow < .019 && q < QMAX && zpet < 3) { zpet++; q = Math.min(QMAX, q / .85); layout(); } }
   if (mode !== 'corr') E.step(pre, vis, phase, clamp(dt, .004, .05)); if (mode === 'edit') { if (toDraw.length) picture(); }
   if (mode !== 'corr') { renderer.setRenderTarget(null); renderer.setViewport(0, 0, cv.width, cv.height); renderer.setClearColor(0x09090a, 1); renderer.clear();
     if (mode !== 'edit') { const k = Math.max(W / 9, H / 16), w = k * 9, h = k * 16, a = area((W - w) / 2, (H - h) / 2, w, h); E.show(pre, ...a); } else { const b = frameB.getBoundingClientRect(), a = area(b.left, b.top, b.width, b.height); E.show(pre, ...a); } if (mode === 'done' && t - posl > .25) { posl = t; status(t); } }
