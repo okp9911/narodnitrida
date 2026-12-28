@@ -27,8 +27,9 @@ renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = fal
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .08, 100); camera.rotation.order = 'YXZ';
 const E = createVizualy(renderer), anySane = Forms.sanitize;
 // všech 12 obrazovek je v jedné textuře, 4 × 3 pole
-const AW = WIDE.matches || KIOSK ? 2048 : 1024, AH = 2048, TW = AW / W3.COLS, TH = Math.floor(AH / W3.ROWS);
-const atlas = new THREE.WebGLRenderTarget(AW, AH, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const VELKE = WIDE.matches || KIOSK, AW = VELKE ? 3072 : 1536, AH = VELKE ? 4095 : 2730,      // jedno pole má poměr obrazovky 9 : 16
+  TW = AW / W3.COLS, TH = Math.floor(AH / W3.ROWS);
+const atlas = new THREE.WebGLRenderTarget(AW, AH, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });      // anisotropy = ostrý obraz i při pohledu ze strany
 const fill = renderer => { renderer.setClearColor(0x000000, 1); renderer.clear(); };
 
 function qrTo(x, X, Y, S) {
@@ -38,6 +39,7 @@ function qrTo(x, X, Y, S) {
 }
 qrTo($('jq').getContext('2d'), 0, 0, 592);
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; };
+const ostre = t => { t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
 const platno = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; return t; };
 const label = platno(canvas(1024, 2048, x => { x.scale(1024 / 576, 2); x.fillStyle = '#fff'; x.font = '700 112px "Helvetica Neue",Helvetica,Arial'; try { x.letterSpacing = '-5px'; } catch (e) {}
   x.fillText('Neurčitý', 44, 150); x.fillText('předmět', 44, 254); qrTo(x, 48, 440, 480); try { x.letterSpacing = '0px'; } catch (e) {} x.fillStyle = '#fff'; x.font = '500 38px "Helvetica Neue",Helvetica,Arial'; x.fillText('Naskenuj a vytvoř světlo', 48, 978); }));
@@ -51,7 +53,7 @@ const cisla = {}, cislo = n => cisla[n] || (cisla[n] = platno(canvas(256, 192, x
 // ---------- obrazovky: jeden velký obraz rozdělený na 12 polí ----------
 const cell = n => { const i = n - 1; return [(i % W3.COLS) * TW, (i / W3.COLS | 0) * TH]; };
 const mem = {}, lastT = {};              // paměť feedbacku pro každou obrazovku zvlášť
-const memory = n => mem[n] || (mem[n] = E.make(AW > 1500 ? 360 : 270, AW > 1500 ? 640 : 480));
+const memory = n => mem[n] || (mem[n] = E.make(VELKE ? 540 : 360, VELKE ? 960 : 640));
 const pres = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const napis = E.material('uniform sampler2D T; uniform vec4 uR; void main(){ gl_FragColor = texture2D(T, (gl_FragCoord.xy - uR.xy)/uR.zw); }', ['T', 'uR'], pres);
 const zhasni = E.material('uniform float uD, uH; uniform vec4 uR; void main(){ vec2 w = (gl_FragCoord.xy - uR.xy)/uR.zw; float l = exp(-pow((w.y - .5)/.0022, 2.))*smoothstep(0., .3, w.x)*smoothstep(1., .7, w.x); gl_FragColor = vec4(vec3(.75, .85, 1.)*l*uH, uD); }', ['uD', 'uH', 'uR'], pres);
@@ -169,14 +171,14 @@ const joy = $('joy'); joy.onpointerdown = e => { clearTimeout(kT); joy.setPointe
 joy.onpointerup = joy.onpointercancel = () => { stick = [0, 0]; joy.firstElementChild.style.transform = ''; };
 
 // ---------- vykreslování ----------
-let W = 1, H = 1, q = Math.min(devicePixelRatio || 1, 1.5), rect = { x: 0, w: 1, h: 1, asp: 1 };
+let W = 1, H = 1, q = Math.min(devicePixelRatio || 1, 2), rect = { x: 0, w: 1, h: 1, asp: 1 };
 function layout() { W = innerWidth; H = innerHeight; const w = Math.round(W * q), h = Math.round(H * q); if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); rect = { x: 0, w: W, h: H, asp: W / H }; }
 addEventListener('resize', layout);
 const area = (x, y, w, h) => { return [Math.round(x * q), Math.round((H - y - h) * q), Math.round(w * q), Math.round(h * q)]; };
-const col = new Float32Array(36), U = { uE: { value: camera.position }, uAt: { value: atlas.texture }, uSg: { value: signT }, uC: { value: col }, uLit: { value: 1 }, uExpo: { value: 1 } }; if (!TEL) W3.loadKoridor(U).then(m => scene.add(m));      // telefon model nenačítá, je rychlejší
+const col = new Float32Array(36), U = { uE: { value: camera.position }, uAt: { value: atlas.texture }, uSg: { value: ostre(signT) }, uC: { value: col }, uLit: { value: 1 }, uExpo: { value: 1 } }; if (!TEL) W3.loadKoridor(U).then(m => scene.add(m));      // telefon model nenačítá, je rychlejší
 let first = true;
 function corridor(t) {
-  const act = S.map(s => s.n).filter(on).sort((a, b) => Math.abs(S[a - 1].z - eye.z) - Math.abs(S[b - 1].z - eye.z)), todo = new Set(first ? S.map(s => s.n) : [...(AW > 1500 ? act : [act[0] || 1, act[1 + flip % Math.max(1, act.length - 1)] || 1]), 1 + flip % N, ...(flip % 2 ? [1] : [])]); flip++; first = false;
+  const act = S.map(s => s.n).filter(on).sort((a, b) => Math.abs(S[a - 1].z - eye.z) - Math.abs(S[b - 1].z - eye.z)), todo = new Set(first ? S.map(s => s.n) : [...(VELKE ? [...act.slice(0, 3), ...[0, 1].map(i => act[3 + (flip * 2 + i) % Math.max(1, act.length - 3)] || 1)] : [act[0] || 1, act[1 + flip % Math.max(1, act.length - 1)] || 1]), 1 + flip % N, ...(flip % 2 ? [1] : [])]); flip++; first = false;
   const posledni = [...todo].pop(); atlas.texture.generateMipmaps = false;
   for (const n of todo) { atlas.texture.generateMipmaps = n === posledni; const s = slots[n]; if (n === 1) paintTile(1, ENTRY, t, 1); else if (on(n)) paintTile(n, s.v, s.ph + t - s.start, glow(s)); else paintTile(n, null, 0, 0); }
   renderer.setRenderTarget(null);
@@ -209,10 +211,11 @@ function hlaseni(t, pos, left) {
   else if (fin > 0) { pis('dt', 'Tvoje práce zhasla'); pis('dp', 'Každá svítí minutu. Můžeš poslat další.'); pis('dc', ''); }
   else { pis('dt', 'Odesílám…'); pis('dp', ''); pis('dc', ''); }
 }
-let fin = -99, posl = 0, slow = 0, tick = 0;
+const QMAX = q, QMIN = Math.max(Math.min(1, QMAX), QMAX * .6); let zpet = 0; let fin = -99, posl = 0, slow = 0, tick = 0;
 function frame() {
   const t = now(), dt = Math.min(.1, t - prev); prev = t; phase += dt; tick++;
-  slow = slow * .95 + dt * .05; if (tick % 90 === 0 && slow > .032 && q > .6 && !window.NP_TEST) { q = Math.max(.6, q * .82); layout(); }      // weaker devices: lower the drawing resolution step by step
+  slow = slow * .95 + dt * .05; if (tick % 90 === 0 && !window.NP_TEST) {      // pomalé zařízení: rozlišení se po krocích sníží, nikdy ne pod QMIN, a když je výkon dobrý, zase se vrátí
+    if (slow > .036 && q > QMIN) { q = Math.max(QMIN, q * .85); layout(); } else if (slow < .019 && q < QMAX && zpet < 3) { zpet++; q = Math.min(QMAX, q / .85); layout(); } }
   if (mode !== 'corr') E.step(pre, vis, phase, clamp(dt, .004, .05)); if (mode === 'edit') { if (toDraw.length) picture(); }
   if (mode !== 'corr') { renderer.setRenderTarget(null); renderer.setViewport(0, 0, cv.width, cv.height); renderer.setClearColor(0x09090a, 1); renderer.clear();
     if (mode !== 'edit') { const k = Math.max(W / 9, H / 16), w = k * 9, h = k * 16, a = area((W - w) / 2, (H - h) / 2, w, h); E.show(pre, ...a); } else { const b = frameB.getBoundingClientRect(), a = area(b.left, b.top, b.width, b.height); E.show(pre, ...a); } if (mode === 'done' && t - posl > .25) { posl = t; status(t); } }

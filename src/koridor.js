@@ -28,7 +28,8 @@ export async function loadKoridor(uniforms) {
     const g = o.geometry.clone().applyMatrix4(o.matrixWorld), n = g.attributes.position.count, C = g.attributes.color, U = g.attributes.uv, obr = /^Obrazovka_(\d+)/.exec(o.name), q = obr ? obr[1] - 1 : 0;
     const b = new Float32Array(n * 2), l = new Float32Array(n * 3), m = new Float32Array(n).fill(MAT[o.material.name]);
     for (let i = 0; i < n; i++) { let u = U ? U.getX(i) : 0, w = U ? 1 - U.getY(i) : 0; if (obr) { u = (q % COLS + u) / COLS; w = ((q / COLS | 0) + w) / ROWS; } b[i * 2] = u; b[i * 2 + 1] = w;
-      if (C) { l[i * 3] = C.getX(i) * 4; l[i * 3 + 1] = C.getY(i) * 4; l[i * 3 + 2] = C.getZ(i) * 4; } }
+      if (obr) l[i * 3] = q;      // číslo pole místo světla, obrazovka svítí sama
+      else if (C) { l[i * 3] = C.getX(i) * 4; l[i * 3 + 1] = C.getY(i) * 4; l[i * 3 + 2] = C.getZ(i) * 4; } }
     const d = new THREE.BufferGeometry(); d.setIndex(g.index); d.setAttribute('position', g.attributes.position); d.setAttribute('normal', g.attributes.normal);
     d.setAttribute('b', new THREE.BufferAttribute(b, 2)); d.setAttribute('l', new THREE.BufferAttribute(l, 3)); d.setAttribute('m', new THREE.BufferAttribute(m, 1)); dily.push(d); });
   const mesh = new THREE.Mesh(mergeGeometries(dily), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, side: THREE.DoubleSide })); mesh.frustumCulled = false; return mesh;
@@ -84,15 +85,16 @@ float dusk(float z){ return smoothstep(-46.,-36.,z)*smoothstep(14.,4.5,z); }
 vec3 film(vec3 c){ c*=1.12; c=c*(1.+c*.18)/(1.+c*.62); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 void main(){ vec3 V=P-uE; float dist=length(V); V/=dist; vec3 N=normalize(Nn); int m=int(K+.5); vec3 c=vec3(0.); float aa=fwidth(P.z)*1.2; float fre=pow(1.-max(dot(-V,N),0.),5.);
   vec3 L=Lt*uExpo;
-  if(m==0){ aa=fwidth(P.z); vec3 al=floorA(P,aa)*vec3(1.,1.02,1.07); c=al*(L*1.15+screens(P,N)*7.); vec2 g=gl_FragCoord.xy; vec2 j=(vec2(h(g),h(g+17.))+vec2(h(g+31.),h(g+47.))-1.)*vec2(.13,.10); vec3 r=reflect(V,normalize(N+vec3(j.x,0.,j.y))); if(abs(P.x)>3.4){ float tt=(7.72-abs(P.x))/max(abs(r.x),.01); vec3 hq=P+r*tt; if(r.x*P.x>0.&&hq.y<3.) c+=trainC(hq,sign(P.x))*(.04+.25*fre); } else c+=min(trace(P+vec3(0.,.012,0.),r,.22),vec3(1.2))*(.045+.38*fre); }
+  if(m==0){ aa=fwidth(P.z); vec3 al=floorA(P,aa)*vec3(1.,1.02,1.07); c=al*(L*1.15+screens(P,N)*7.); vec3 r=reflect(V,N); if(abs(P.x)>(P.z<OA&&P.z>OB?3.4:3.6)){ float tt=(7.72-abs(P.x))/max(abs(r.x),.01); vec3 hq=P+r*tt; if(r.x*P.x>0.&&hq.y<3.) c+=trainC(hq,sign(P.x))*(.04+.25*fre); } else { vec3 od=vec3(0.); for(int i=0;i<4;i++){ vec2 j=i==0?vec2(-.030,-.052):i==1?vec2(.052,-.018):i==2?vec2(-.052,.018):vec2(.030,.052); od+=min(trace(P+vec3(0.,.012,0.),reflect(V,normalize(N+vec3(j.x,0.,j.y))),.75),vec3(1.2)); } c+=od*.25*(.045+.38*fre); } }      // matný odraz: průměr čtyř paprsků, bez zrna
+
   else if(m==1){ c=wallA(P,aa)*(L*.80+screens(P,N)*3.); c+=trace(P+N*.02,reflect(V,N),.05)*(.03+.42*fre); }
   else if(m==2){ c=vec3(.43,.385,.32)*(1.-.6*ln((P.z+4.36)/3.3,.0018,aa/3.3)-.14*ln((P.z+6.)/3.3,.0015,aa/3.3))*(L*vec3(1.38,1.42,1.50)+screens(P,N)*3.); }
   else if(m==3){ float j=max(ln((P.z+6.8)/1.65,.0035,aa/1.65),.35*exp(-pow((abs(P.x)-1.)/.008,2.))); c=vec3(.42,.37,.31)*(1.-.78*j)*(L*vec3(1.48,1.54,1.66)+screens(P,N)*3.); c+=trace(P+N*.03,reflect(V,N),.12)*(.01+.30*fre); }
   else if(m==4){ c=vec3(.005,.0055,.007)*L+trace(P+N*.03,reflect(V,N),.10)*(.012+.16*fre)+.05*screens(P,N); }
-  else if(m==5){ c=trace(P+N*.02,reflect(V,N),.12)*.55+.10*L+.25*screens(P,N); }
+  else if(m==5){ c=trace(P+N*.02,reflect(V,N),.12+min(length(fwidth(N))*.8,.7))*.55+.10*L+.25*screens(P,N); }
   else if(m==6) c=vec3(3.4,3.6,3.4)*uLit;
   else if(m==7) c=vec3(.75,.77,.72)*L*.8;
-  else if(m==8){ c=pow(texture2D(uAt,U).rgb,vec3(1.75))*1.55; c+=trace(P+N*.02,reflect(V,N),0.)*(.05+.6*fre); }
+  else if(m==8){ vec2 pole=vec2(4.,3.), bu=vec2(mod(floor(Lt.x+.5),4.),floor(floor(Lt.x+.5)/4.)); c=pow(textureGrad(uAt,clamp(U*pole-bu,.004,.996)/pole+bu/pole,dFdx(U),dFdy(U)).rgb,vec3(1.75))*1.55; c+=trace(P+N*.02,reflect(V,N),0.)*(.05+.6*fre); }
   else if(m==10) c=pow(texture2D(uSg,U).rgb,vec3(2.2))*1.25;
   else if(m==16) c=vec3(1.25,1.12,.86)*(.55+.35*smoothstep(1.1,2.,P.y))+.10*fre;
   else { vec3 al=m==11?vec3(.55,.52,.47):m==12?(P.y<.34?vec3(.02):vec3(.56,.26,.006)):m==13?vec3(.60,.61,.61):m==14?vec3(.45,.40,.33):m==15?vec3(.42,.02,.02):vec3(.02); c=al*L; if(m==13||m==15) c+=.06*fre; }
