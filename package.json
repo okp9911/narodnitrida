@@ -1,0 +1,1 @@
+{"name":"neurcity-predmet","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"glsl-noise":"0.0.0","mqtt":"^5.18.1","three":"0.188.0"},"devDependencies":{"esbuild":"0.28.2"}}
