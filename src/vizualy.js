@@ -12,11 +12,10 @@ import { geometricFractals } from './site/geometric-fractals.js';
 import { glowingGradient } from './site/glowing-gradient.js';
 import { mycelium } from './site/mycelium-pattern.js';
 import { pixelsortGrids } from './site/pixelsort-grids.js';
-import sprej from './vizualy/sprej.glsl';
 import { P, TEMPO, inks } from './nastaveni.js';
 
 // jeden průchod: barva každého pixelu se spočítá najednou
-const GLSL = { sprej };      // vizuály z jednoho shaderu
+const GLSL = {};      // sem patří vlastní vizuál z jednoho shaderu, zatím všechny vznikají v SITE
 // celé sítě přepsané z TouchDesigneru
 const SITE = { fraktal: geometricFractals, mrizky: pixelsortGrids, mycelium, zare: glowingGradient };
 // výstup sítě: pohyb, natočení, zrcadlení a paleta. Paleta Původní nechá barvy díla.

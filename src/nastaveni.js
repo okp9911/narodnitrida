@@ -16,7 +16,6 @@ const PRESET = {
   mrizky:   { m: 'plynuti', p: 'puvodni', warp: .4, soft: .6, shape: .2, grain: .15, chroma: .03, speed: .8 },
   mycelium: { m: 'plynuti', p: 'puvodni', shape: .5, warp: .55, soft: .6, grain: .08, chroma: .02, speed: .8 },
   zare:     { m: 'plynuti', p: 'puvodni', warp: .4, soft: .5, grain: .1, chroma: .03, speed: .9 },
-  sprej:    { m: 'plynuti', p: 'puvodni', shape: .5, warp: .35, soft: .45, grain: .12, chroma: .02, speed: .8 },
 };
 const FORMS = Object.keys(PRESET), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const preset = f => { const v = { f, mirror: 0, z: [0, 0, 0, 0, 0, 0, 0, 0] }; for (const k in P) v[k] = P[k][2]; return Object.assign(v, PRESET[f]); };

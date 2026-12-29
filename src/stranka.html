@@ -7,70 +7,88 @@
 <meta name="claude:search" content="Visual instrument for the unused screens in the corridor of Národní třída metro station. People choose a flat light drawing, colours and motion, shape them with sliders, and the moving image is then sent to one of twelve screens in a walkable 3D model of the corridor.">
 <meta name="description" content="Vytvoř vlastní vizuál a pošli ho na obrazovku v koridoru stanice Národní třída.">
 <link rel="icon" href="data:,">
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#000000">
 <style>
-:root{color-scheme:dark;--bg:#050506;--ink:#ecedf1;--dim:#9a9da6;--line:#2a2b31;--chip:#17181c;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--dim:#a3a3a3;--line:#2e2e2e;--chip:#161616;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;font-synthesis:none}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Plakat Text","Helvetica Neue",Helvetica,Arial,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;transition:background .18s,color .18s,transform .12s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
+h1,h2{font-family:"Plakat Nadpis","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700}
 #gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-.go{background:var(--ink);color:#0a0a0b;font-weight:600;border-radius:4px;min-height:52px;padding:0 22px}
-.no{background:var(--chip);border:1px solid var(--line);border-radius:4px;min-height:52px;padding:0 18px}
+/* tlačítka jsou celá oválná */
+.go,.no{border-radius:999px;min-height:56px;padding:0 24px;white-space:nowrap}
+.go{background:#fff;color:#000}
+.no{background:#000;box-shadow:inset 0 0 0 1.5px #4a4a4a}
+@media(hover:hover){.go:hover{background:#dcdcdc}.no:hover{background:#1c1c1c}}
 
-#intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(24px + var(--t)) 22px calc(24px + var(--b));background:linear-gradient(#0508 0,#0000 35%,#0000 45%,#050506e6 88%);transition:opacity .5s}
-#intro h1{font-size:clamp(64px,24vw,132px);line-height:.94;letter-spacing:-.045em;margin:0;font-weight:700;font-family:"Plakat Nadpis","Helvetica Neue",Helvetica,Arial,sans-serif}
-#intro p{font-size:18px;max-width:32ch;margin:0 0 20px;text-wrap:pretty}
-#intro .go{width:100%;max-width:360px}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(24px + var(--t)) 22px calc(24px + var(--b));background:linear-gradient(#0000 45%,#000c 88%);transition:opacity .5s}
+#intro h1{font-size:clamp(64px,24vw,132px);line-height:.94;letter-spacing:-.045em;margin:0}
+#intro p{font-size:19px;line-height:1.35;max-width:30ch;margin:0 0 22px;text-wrap:pretty}
+#intro .go{width:100%;max-width:360px;min-height:60px;font-size:18px}
 
-#ui{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none}
-#view{flex:1;display:grid;place-items:center;padding:calc(10px + var(--t)) 0 10px;touch-action:none;cursor:crosshair;pointer-events:auto;min-height:0}
-#frame{position:relative;height:100%;aspect-ratio:9/16;outline:1px solid #2b2c31}
+/* nástroj: vizuál přes celou plochu, nad ním průsvitný panel */
+#ui{position:fixed;inset:0;pointer-events:none}
+#view{position:absolute;inset:calc(8px + var(--t)) 8px 8px;border-radius:30px;overflow:hidden;box-shadow:0 0 0 80px #000;touch-action:none;cursor:crosshair;pointer-events:auto}
+#frame{position:absolute}
 #dot{position:absolute;width:26px;height:26px;margin:-13px;border:1.5px solid #fff;border-radius:50%;opacity:0;transition:opacity .4s;pointer-events:none;mix-blend-mode:difference}
 #view.on #dot{opacity:1}
-#tip{position:absolute;left:0;right:0;bottom:16px;margin:0;text-align:center;font-size:15px;font-weight:600;pointer-events:none;transition:opacity .5s;color:#fff;text-shadow:0 0 8px #000,0 0 3px #000}#tip.off{opacity:0}
+#sheet,#tip,#zpet{background:#050505bf;-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3)}
+#tip{position:absolute;left:50%;top:calc(26px + var(--t));transform:translateX(-50%);width:max-content;margin:0;padding:8px 16px;border-radius:999px;font-size:14px;transition:opacity .5s}#tip.off{opacity:0}
+#sheet{position:absolute;left:16px;right:16px;bottom:16px;border-radius:26px;padding:14px 12px 12px;pointer-events:auto;display:flex;flex-direction:column;gap:12px;max-height:calc(100% - 120px);transition:opacity .25s}
+.taha #sheet{opacity:.12}
+#znak{display:none}
 #easy{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;margin:0 -12px;padding:0 12px}#easy::-webkit-scrollbar{display:none}
-#pics,#moves{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:12px 12px 4px}#pics::-webkit-scrollbar,#moves::-webkit-scrollbar{display:none}
-#pics button{flex:none;border-radius:6px;font-size:12px;line-height:1.3;color:#a9abb3;text-align:center}#pics canvas{display:block;width:60px;height:52px;border-radius:6px;background:#000;margin-bottom:5px}#pics [aria-pressed=true]{color:#fff}#pics [aria-pressed=true] canvas{box-shadow:0 0 0 2px #111215,0 0 0 4px #fff}
-#inks{display:flex;justify-content:space-between;padding:8px 2px 4px}#inks button{width:28px;height:28px;border-radius:50%}#inks [aria-pressed=true]{box-shadow:0 0 0 3px #111215,0 0 0 5px #fff}
-#moves{gap:6px;padding:6px 12px 4px}#moves button{flex:none;min-height:36px;padding:0 12px;font-size:14px;color:#c3c5cc;background:#1d1e23;border-radius:18px}#moves [aria-pressed=true]{background:#e4e2da;color:#101114}#tune .mir{width:100%;min-height:34px;margin-top:6px;font-size:14px;color:#c3c5cc;background:#1d1e23;border-radius:4px}#tune .mir[aria-pressed=true]{background:#e4e2da;color:#101114}
-#tune{padding-bottom:4px;display:grid;grid-template-columns:1fr 1fr;gap:0 22px}#tune label{display:block;font-size:13px;line-height:1.2;color:#c3c5cc;padding-top:5px}#tune input{height:24px;display:block}#tune input::-webkit-slider-thumb{width:20px;height:20px;border-radius:50%;margin-top:-9px}#tune input::-moz-range-thumb{width:20px;height:20px;border-radius:50%}
-#sheet{background:#111215;pointer-events:auto;padding:0 12px calc(12px + var(--b));border-top:1px solid #2b2c31}
-input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:28px;background:none;margin:0;touch-action:pan-y}
-input[type=range]::-webkit-slider-runnable-track{height:2px;background:#4d4f57}input[type=range]::-moz-range-track{height:2px;background:#4d4f57}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:20px;margin-top:-9px;border-radius:2px;background:#e4e2da}input[type=range]::-moz-range-thumb{width:10px;height:20px;border:0;border-radius:2px;background:#e4e2da}
-.act{display:flex;gap:8px;margin-top:10px}.act .go{flex:1}
+h3{margin:0 0 10px;font:500 13px/1.2 "Plakat Text","Helvetica Neue",Helvetica,Arial,sans-serif;color:#ffffffa6}
+#pics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 3px 0}
+#pics button{font-size:13px;line-height:1.3;color:#ffffffbf;text-align:center}#pics canvas{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;background:#000;margin-bottom:6px}#pics [aria-pressed=true]{color:#fff}#pics [aria-pressed=true] canvas{box-shadow:0 0 0 2.5px #fff}
+#inks{display:flex;justify-content:space-between;padding:4px 3px 12px}#inks button{width:25px;height:25px;border-radius:50%}#inks [aria-pressed=true]{box-shadow:0 0 0 2.5px #0a0a0a,0 0 0 4.5px #fff}
+#moves{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px}#moves button,#s-tvar .mir{min-height:38px;padding:0 15px;font-size:14px;background:#ffffff24;border-radius:999px}#moves [aria-pressed=true],#s-tvar .mir[aria-pressed=true]{background:#fff;color:#000}
+#s-tvar .mir{width:100%;margin-top:8px}
+/* posuvník: hodnota je napsaná na ručce */
+.pos{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;min-height:36px;font-size:14px}
+.draha{position:relative;height:26px;border-radius:999px;background:#ffffff29}
+.draha b{position:absolute;top:0;left:calc(var(--v,0)*(100% - 48px));width:48px;height:26px;border-radius:999px;background:#fff;color:#000;font:500 12px/26px "Plakat Text","Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+.draha input{position:absolute;inset:-5px 0;width:100%;height:36px;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y;-webkit-appearance:none;appearance:none}
+.draha input::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:36px}.draha input::-moz-range-thumb{width:48px;height:36px;border:0}
+.draha:focus-within{outline:2px solid #fff;outline-offset:2px}.draha:active{outline:0}
+#zalozky{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:3px;border-radius:999px;background:#ffffff1f}
+#zalozky button{min-height:38px;border-radius:999px;font-size:14px;color:#ffffffcc}#zalozky [aria-pressed=true]{background:#ffffff38;color:#fff}
+.act{display:flex;gap:8px}.act .go{flex:1;padding:0 16px}.act .no{background:#ffffff24;box-shadow:none;padding:0 18px}
+@media(hover:hover){.act .no:hover{background:#ffffff3d}}
 
 #hud{position:fixed;left:0;bottom:0;right:0;padding:70px 26px calc(24px + var(--b));background:radial-gradient(120% 130% at 0 100%,#000b 0,#0000 46%);pointer-events:none;display:flex;gap:16px;align-items:flex-end;justify-content:space-between}
 #hud button,#joy{pointer-events:auto}
-#msg{margin:0 0 2px;font-size:22px;line-height:1.2;font-weight:600;text-wrap:balance}
-#sub{margin:0;color:#dcdde2;font-size:15px;min-height:22px;font-variant-numeric:tabular-nums}
-#keys{margin:8px 0 0;color:#c3c5cc;font-size:14px}
-#joy{display:none;width:96px;height:96px;border-radius:50%;border:1px solid #fff6;background:#0006;place-items:center;touch-action:none;flex:none}
-#joy i{width:44px;height:44px;border-radius:50%;background:#fffd}
+#msg{margin:0 0 4px;font:700 24px/1.15 "Plakat Nadpis","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+#sub{margin:0;color:#e2e2e2;font-size:15px;min-height:22px;font-variant-numeric:tabular-nums}
+#keys{margin:8px 0 0;color:#c8c8c8;font-size:14px}
+#joy{display:none;width:96px;height:96px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #fff6;background:#0008;place-items:center;touch-action:none;flex:none}
+#joy i{width:44px;height:44px;border-radius:50%;background:#fff}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
-#flash.f{animation:f .9s ease-out}@keyframes f{0%{opacity:0}12%{opacity:.8}100%{opacity:0}}
-#zpet{position:absolute;z-index:1;left:12px;top:calc(12px + var(--t));min-height:40px;padding:0 14px;font-size:14px;border-radius:4px;background:#17181ccc;pointer-events:auto}
-#done{position:fixed;left:0;right:0;bottom:0;padding:22px 20px calc(20px + var(--b));background:#111215;border-radius:16px 16px 0 0}
+#flash.f{animation:f .9s ease-out}@keyframes f{0%{opacity:0}12%{opacity:.5}100%{opacity:0}}
+#zpet{position:absolute;z-index:1;left:22px;top:calc(22px + var(--t));min-height:42px;padding:0 18px;font-size:14px;border-radius:999px;pointer-events:auto}
+#done{position:fixed;left:0;right:0;bottom:0;padding:24px 22px calc(20px + var(--b));background:#000;border-radius:32px 32px 0 0}
 #done>div{display:flex;gap:18px;justify-content:space-between;align-items:center;margin-bottom:18px}
-#done h2{font-size:28px;line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:700;text-wrap:balance}
-#done p{margin:0 0 6px;font-size:17px;text-wrap:pretty}#dc{color:#a9abb3;font-variant-numeric:tabular-nums}
+#done h2{font-size:29px;line-height:1.05;letter-spacing:-.03em;margin:0 0 12px;text-wrap:balance}
+#done p{margin:0 0 6px;font-size:17px;text-wrap:pretty}#dc{color:var(--dim);font-variant-numeric:tabular-nums}
 #done .go{width:100%}
-#mapa{flex:none;width:132px;height:319px;font:600 11px "Helvetica Neue",Helvetica,Arial,sans-serif}
-#mapa rect{fill:#3d3f47}#mapa text{fill:#8d9099}#mapa .stena{stroke:#33353c;stroke-width:1.5;fill:none}
-#mapa .qr rect{fill:#f3a32a}#mapa .qr text{fill:#f3a32a}#mapa .tady rect{fill:#fff;animation:tady 1.2s ease-in-out infinite alternate}#mapa .tady text{fill:#fff;font-size:20px;transform:translateY(-1px)}#mapa .vedle text{opacity:0}
-@keyframes tady{to{fill:#7d7f88}}
+#mapa{flex:none;width:132px;height:319px;font:500 11px "Plakat Text","Helvetica Neue",Helvetica,Arial,sans-serif}
+#mapa rect{fill:#3c3c3c}#mapa text{fill:#8f8f8f}#mapa .stena{stroke:#2e2e2e;stroke-width:1.5;fill:none}
+#mapa .qr rect,#mapa .qr text{fill:#f3a32a}#mapa .tady rect{fill:#fff;animation:tady 1.2s ease-in-out infinite alternate}#mapa .tady text{fill:#fff;font-size:20px;transform:translateY(-1px)}#mapa .vedle text{opacity:0}
+@keyframes tady{to{fill:#7d7d7d}}
 #join{position:fixed;left:28px;bottom:28px;display:flex;gap:16px;align-items:flex-end}
-#join canvas{width:148px;height:148px;border-radius:4px}
-#join p{margin:0;font-size:20px;line-height:1.2;font-weight:600;text-shadow:0 1px 8px #000}
+#join canvas{width:148px;height:148px;border-radius:16px}
+#join p{margin:0;font-size:20px;line-height:1.2;text-shadow:0 1px 8px #000}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center}
 @media(min-width:900px){
- #done{left:auto;right:32px;bottom:32px;width:440px;border-radius:16px}#intro{padding:48px 52px}#intro h1{font-size:132px}
- #ui{flex-direction:row}#view{padding:32px}#frame{height:min(100%,860px)}#sheet{width:560px;display:flex;flex-direction:column;border:0;border-left:1px solid #2b2c31;padding:14px 26px 24px}
- #sheet{width:480px;justify-content:center;padding:24px 36px}.act{margin-top:22px}#easy{margin:0 -6px;padding:0 6px}#pics{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 10px;margin:0;padding:6px 4px}#pics canvas{width:100%;height:auto;aspect-ratio:60/72}@media(max-height:860px){#pics canvas{aspect-ratio:60/50}#pics{row-gap:6px}#sheet{padding-block:12px}.act{margin-top:12px}}#pics button{font-size:13px}#inks{padding:16px 4px 12px}#inks button{width:32px;height:32px}#moves{flex-wrap:wrap;margin:0;padding:8px 4px}#tune{padding:4px;gap:4px 28px}#tune label{font-size:14px}#tune input{height:30px}
+ #done{left:auto;right:32px;bottom:32px;width:440px;border-radius:32px}#intro{padding:48px 52px}
+ #view{inset:14px}#frame{border-radius:26px;box-shadow:0 0 0 3000px #0009}
+ #sheet{left:30px;right:auto;top:30px;bottom:30px;width:350px;max-height:none;padding:26px 22px 22px;gap:18px}#znak{display:block;margin:0;font-size:58px;line-height:.9;letter-spacing:-.045em}#zpet{left:auto;right:30px;top:30px}
+ #easy{flex:1;margin:0 -22px;padding:0 22px 18px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),#0000);mask:linear-gradient(#000 calc(100% - 34px),#0000);display:flex;flex-direction:column;gap:20px}#zalozky{display:none}#tip{left:calc(50% + 190px);top:auto;bottom:34px}#pics button{font-size:12px}.pos{min-height:32px}
 }
-@media(max-width:899px){#pics button{flex:1}#pics canvas{width:100%!important}#sheet{display:flex;flex-direction:column;max-height:62%}#keys{display:none}#joy{display:grid}#hud{flex-wrap:wrap;padding-inline:18px}#hud>div:first-child{flex:1 0 100%}}
+@media(max-width:899px){#easy section:not(.on),h3{display:none}#keys{display:none}#joy{display:grid}#hud{flex-wrap:wrap;padding-inline:18px}#hud>div:first-child{flex:1 0 100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -79,9 +97,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;heigh
 <div id="hud" hidden><div><p id="msg" role="status"></p><p id="sub"></p><p id="keys">Chůze: W A S D nebo klik na podlahu. Rozhlížení: tažení myší.</p></div><button class="no" id="again">Vytvořit bez telefonu</button><div id="joy" aria-label="Chůze"><i></i></div></div>
 <div id="join" hidden><canvas id="jq" width="592" height="592"></canvas><p>Naskenuj,<br>vytvoř vizuál,<br>pošli ho sem</p></div>
 <div id="ui" hidden>
+ <div id="view" aria-label="Náhled, tažením posuneš střed"><div id="frame"><div id="dot"></div></div></div>
+ <p id="tip">Táhni prstem po obraze</p>
  <button id="zpet">Zpět</button>
- <div id="view" aria-label="Náhled, tažením posuneš střed"><div id="frame"><div id="dot"></div><p id="tip">Táhni prstem po obraze</p></div></div>
- <div id="sheet"><div id="easy"><div id="pics" role="group" aria-label="Obraz"></div><div id="inks" role="group" aria-label="Barva"></div><div id="moves" role="group" aria-label="Pohyb"></div><div id="tune"></div></div><div class="act"><button class="no" id="rand">Překvap mě</button><button class="go" id="send">Poslat na obrazovku</button></div></div>
+ <div id="sheet"><h2 id="znak">Animuj</h2>
+  <div id="easy">
+   <section id="s-vizual"><h3>Vizuál</h3><div id="pics" role="group" aria-label="Vizuál"></div></section>
+   <section id="s-barvy"><h3>Barvy</h3><div id="inks" role="group" aria-label="Barvy"></div></section>
+   <section id="s-pohyb"><h3>Pohyb</h3><div id="moves" role="group" aria-label="Pohyb"></div></section>
+   <section id="s-tvar"><h3>Tvar</h3></section>
+  </div>
+  <div id="zalozky" role="group" aria-label="Nastavení"><button data-s="vizual">Vizuál</button><button data-s="barvy">Barvy</button><button data-s="pohyb">Pohyb</button><button data-s="tvar">Tvar</button></div>
+  <div class="act"><button class="no" id="rand">Překvap mě</button><button class="go" id="send">Poslat na obrazovku</button></div></div>
 </div>
 <div id="intro"><h1>Animuj</h1><div><p>Vytvoř vlastní vizuál a pošli ho na obrazovku v metru.</p><button class="go" id="start">Začít</button></div></div>
 <div id="done" hidden><div><div><h2 id="dt" role="status"></h2><p id="dp"></p><p id="dc"></p></div><svg id="mapa" viewBox="0 0 120 290" role="img" aria-label="Mapa koridoru"></svg></div><button class="go" id="dalsi">Vytvořit další</button></div>

@@ -123,17 +123,21 @@ function step(dt, t) {
 let phase = 0, prev = now(), vis = Forms.preset('fraktal'); const pre = WIDE.matches ? E.make(540, 960) : E.make(405, 720), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
 const aimDot = () => { $('dot').style.left = vis.cx * 100 + '%'; $('dot').style.top = vis.cy * 100 + '%'; };
 const view = $('view'), frameB = $('frame'), aim = e => pad(e);
-view.onpointerdown = e => { view.setPointerCapture(e.pointerId); view.classList.add('on'); aim(e); }; view.onpointermove = e => { if (view.hasPointerCapture(e.pointerId)) aim(e); }; view.onpointerup = view.onpointercancel = () => view.classList.remove('on');
-const FN = { fraktal: 'Fraktál', mrizky: 'Mřížky', mycelium: 'Mycelium', zare: 'Záře', sprej: 'Sprej' }, MN = { plynuti: 'Plynutí', pulz: 'Pulz', rotace: 'Rotace', vlneni: 'Vlnění', stekani: 'Stékání', dech: 'Dech', skoky: 'Skoky' }, PN = { puvodni: 'původní', mono: 'černobílá', fialova: 'fialová', noc: 'noční modrá', zele: 'růžová', petrol: 'petrolejová', cervena: 'červená', zahrada: 'zelená', svetlo: 'světelná', limetka: 'limetková', ocel: 'ocelová' };
+view.onpointerdown = e => { view.setPointerCapture(e.pointerId); view.classList.add('on'); body.classList.add('taha'); aim(e); }; view.onpointermove = e => { if (view.hasPointerCapture(e.pointerId)) aim(e); }; view.onpointerup = view.onpointercancel = () => { view.classList.remove('on'); body.classList.remove('taha'); };
+const FN = { fraktal: 'Fraktál', mrizky: 'Mřížky', mycelium: 'Mycelium', zare: 'Záře' }, MN = { plynuti: 'Plynutí', pulz: 'Pulz', rotace: 'Rotace', vlneni: 'Vlnění', stekani: 'Stékání', dech: 'Dech', skoky: 'Skoky' }, PN = { puvodni: 'původní', mono: 'černobílá', fialova: 'fialová', noc: 'noční modrá', zele: 'růžová', petrol: 'petrolejová', cervena: 'červená', zahrada: 'zelená', svetlo: 'světelná', limetka: 'limetková', ocel: 'ocelová' };
 const TUNE = [['shape', 'Tvar'], ['freq', 'Frekvence'], ['warp', 'Deformace'], ['speed', 'Rychlost'], ['soft', 'Měkkost'], ['hue', 'Posun barev'], ['rot', 'Natočení'], ['chroma', 'RGB posun'], ['grain', 'Zrno']];
 const pad = e => { const b = frameB.getBoundingClientRect(); vis.cx = clamp((e.clientX - b.left) / b.width, 0, 1); vis.cy = clamp((e.clientY - b.top) / b.height, 0, 1); aimDot(); $('tip').classList.add('off'); };
 const pics = {}, inks = {}, moves = {}, tune = {}, press = (o, x) => { for (const k in o) o[k].setAttribute('aria-pressed', k === x); };
-const mark = () => { press(pics, vis.f); press(inks, vis.p); press(moves, vis.m); mir.setAttribute('aria-pressed', !!vis.mirror); for (const k in tune) tune[k].value = vis[k]; aimDot(); }, mir = el('button', 'mir', 'Zrcadlení');
+const mark = () => { press(pics, vis.f); press(inks, vis.p); press(moves, vis.m); mir.setAttribute('aria-pressed', !!vis.mirror); for (const k in tune) { tune[k].value = vis[k]; plnost(k); } aimDot(); }, rucky = {}, plnost = k => { const p = (vis[k] - Forms.P[k][0]) / (Forms.P[k][1] - Forms.P[k][0]); rucky[k].style.setProperty('--v', p); rucky[k].textContent = k === 'rot' ? Math.round(vis[k]) + '°' : Math.round(p * 100) + '%'; }, mir = el('button', 'mir', 'Zrcadlení');
 let toDraw = [], ownInk = false; {
   for (const f of Forms.FORMS) { const b = el('button'), c = el('canvas'); c.width = 150; c.height = 155; b.append(c, FN[f]); b.onclick = () => { const p = vis.p, h = vis.hue; vis = f === vis.f ? Forms.random('', f) : Forms.preset(f); if (ownInk) { vis.p = p; vis.hue = h; } mark(); }; pics[f] = b; $('pics').append(b); toDraw.push(f); }
   for (const p in Forms.PALS) { const c = Forms.PALS[p], b = el('button'); b.style.background = `conic-gradient(${c[1]} 0 25%,${c[2]} 0 50%,${c[3]} 0 75%,${c[0]} 0)`; b.setAttribute('aria-label', 'Barvy: ' + PN[p]); b.onclick = () => { vis.p = p; vis.hue = 0; ownInk = true; mark(); }; inks[p] = b; $('inks').append(b); }
-  for (const m of Forms.MOVES) { const b = el('button', '', MN[m]); b.onclick = () => { vis.m = m; mark(); }; moves[m] = b; $('moves').append(b); } mir.onclick = () => { vis.mirror = vis.mirror ? 0 : 1; mark(); }; const last = el('div'); last.append(mir);
-  for (const [k, n] of TUNE) { const [a, b] = Forms.P[k], l = el('label', '', n), i = el('input'); i.type = 'range'; i.min = a; i.max = b; i.step = (b - a) / 200; i.id = 't-' + k; i.oninput = () => { vis[k] = +i.value; }; l.append(i); tune[k] = i; $('tune').append(l); } $('tune').append(last);
+  for (const m of Forms.MOVES) { const b = el('button', '', MN[m]); b.onclick = () => { vis.m = m; mark(); }; moves[m] = b; $('moves').append(b); } mir.onclick = () => { vis.mirror = vis.mirror ? 0 : 1; mark(); };
+  // posuvník: název vlevo, vpravo průsvitný proužek a bílá ručka s hodnotou
+  const KAM = { hue: 'barvy', chroma: 'barvy', speed: 'pohyb' };
+  for (const [k, n] of TUNE) { const [a, b] = Forms.P[k], l = el('label', 'pos'), d = el('span', 'draha'), h = el('b'), i = el('input'); i.type = 'range'; i.min = a; i.max = b; i.step = (b - a) / 200; i.id = 't-' + k; i.oninput = () => { vis[k] = +i.value; plnost(k); }; d.append(h, i); l.append(el('span', '', n), d); tune[k] = i; rucky[k] = h; $('s-' + (KAM[k] || 'tvar')).append(l); }
+  $('s-tvar').append(mir);
+  for (const b of $('zalozky').children) b.onclick = () => { for (const c of $('zalozky').children) { const je = c === b; c.setAttribute('aria-pressed', je); $('s-' + c.dataset.s).classList.toggle('on', je); } }; $('zalozky').firstElementChild.click();
   mark(); }
 const small = E.make(225, 400);
 function picture() { const f = toDraw.shift(); small.fresh = true; E.warm(small, Forms.preset(f), 3); E.show(small, 0, -44, 150, 267); pics[f].firstChild.getContext('2d').drawImage(cv, 0, cv.height - 180, 150, 155, 0, 0, 150, 155); }
@@ -147,7 +151,7 @@ $('start').onclick = () => setMode('edit'); $('again').onclick = $('dalsi').oncl
 // mapa koridoru shora pro telefon: dole začátek, vpředu tma
 const mapa = {}; { const NS = 'http://www.w3.org/2000/svg', g = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; }, m = $('mapa'), Y = z => -z * 9.6;
   g('path', { d: 'M28 2V278M92 2V278'.replace(/2V/g, '8V'), class: 'stena', transform: 'matrix(1 0 0 -1 0 286)' }, m);
-  for (const s of S) { const y = 286 - Y(s.z), l = s.side < 0; mapa[s.n] = g('g', {}, m); g('rect', { x: l ? 28 : 84, y: y - 4.7, width: 8, height: 9.4 }, mapa[s.n]); g('text', { x: l ? 21 : 99, y: y + 4, 'text-anchor': l ? 'end' : 'start' }, mapa[s.n]).textContent = s.n === 1 ? 'QR' : s.n; } mapa[1].setAttribute('class', 'qr'); }
+  for (const s of S) { const y = 286 - Y(s.z), l = s.side < 0; mapa[s.n] = g('g', {}, m); g('rect', { x: l ? 28 : 84, y: y - 4.7, width: 8, height: 9.4, rx: 2.5 }, mapa[s.n]); g('text', { x: l ? 21 : 99, y: y + 4, 'text-anchor': l ? 'end' : 'start' }, mapa[s.n]).textContent = s.n === 1 ? 'QR' : s.n; } mapa[1].setAttribute('class', 'qr'); }
 const kde = n => { for (const k in mapa) if (k > 1) mapa[k].setAttribute('class', +k === n ? 'tady' : k > 2 && n > 2 && S[k - 1].frame === S[n - 1].frame ? 'vedle' : ''); };
 const cesta = n => { const s = S[n - 1]; return n === 2 ? 'Hned vedle QR kódu.' : (s.side < 0 ? 'Vlevo' : 'Vpravo') + ', asi ' + Math.round(S[0].z - s.z) + ' metrů od QR kódu.'; };
 let last = -99;
@@ -176,7 +180,9 @@ joy.onpointerup = joy.onpointercancel = () => { stick = [0, 0]; joy.firstElement
 
 // ---------- vykreslování ----------
 let W = 1, H = 1, q = Math.min(devicePixelRatio || 1, 2), rect = { x: 0, w: 1, h: 1, asp: 1 };
-function layout() { W = innerWidth; H = innerHeight; const w = Math.round(W * q), h = Math.round(H * q); if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); rect = { x: 0, w: W, h: H, asp: W / H }; }
+// náhled 9 : 16: v telefonu vyplní celou plochu, na počítači stojí vedle panelu
+function ramec() { const b = view.getBoundingClientRect(); let w, h, x; if (WIDE.matches) { h = b.height - 56; w = h * 9 / 16; x = 380 + (b.width - 380 - w) / 2; } else { h = Math.max(b.height, b.width * 16 / 9); w = h * 9 / 16; x = (b.width - w) / 2; } Object.assign(frameB.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: (b.height - h) / 2 + 'px' }); }
+function layout() { if (mode === 'edit') ramec(); W = innerWidth; H = innerHeight; const w = Math.round(W * q), h = Math.round(H * q); if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); rect = { x: 0, w: W, h: H, asp: W / H }; }
 addEventListener('resize', layout);
 const area = (x, y, w, h) => { return [Math.round(x * q), Math.round((H - y - h) * q), Math.round(w * q), Math.round(h * q)]; };
 const col = new Float32Array(36), U = { uE: { value: camera.position }, uAt: { value: atlas.texture }, uPl: { value: plakatT.texture }, uSg: { value: ostre(signT) }, uC: { value: col }, uLit: { value: 1 }, uExpo: { value: 1 }, uPap: { value: 4 } }; if (!TEL) W3.loadKoridor(U).then(m => scene.add(m));      // telefon model nenačítá, je rychlejší
@@ -227,7 +233,7 @@ function frame() {
     if (slow > .025 && U.uPap.value > 2) U.uPap.value = 2; else if (slow > .025 && q > QMIN) { q = Math.max(QMIN, q * .85); layout(); } else if (slow < .019 && q < QMAX && zpet < 3) { zpet++; q = Math.min(QMAX, q / .85); layout(); } }
   if (mode !== 'corr') E.step(pre, vis, phase, clamp(dt, .004, .05)); if (mode === 'edit') { if (toDraw.length) picture(); }
   if (mode !== 'corr') { renderer.setRenderTarget(null); renderer.setViewport(0, 0, cv.width, cv.height); renderer.setClearColor(0x09090a, 1); renderer.clear();
-    if (mode !== 'edit') { const k = Math.max(W / 9, H / 16), w = k * 9, h = k * 16, a = area((W - w) / 2, (H - h) / 2, w, h); E.show(pre, ...a); } else { const b = frameB.getBoundingClientRect(), a = area(b.left, b.top, b.width, b.height); E.show(pre, ...a); } if (mode === 'done' && t - posl > .25) { posl = t; status(t); } }
+    if (mode !== 'edit') { const k = Math.max(W / 9, H / 16), w = k * 9, h = k * 16, a = area((W - w) / 2, (H - h) / 2, w, h); E.show(pre, ...a); } else { const b = frameB.getBoundingClientRect(); if (WIDE.matches) { const o = view.getBoundingClientRect(), w = Math.max(o.width, o.height * 9 / 16), h = w * 16 / 9; E.show(pre, ...area(o.left + (o.width - w) / 2, o.top + (o.height - h) / 2, w, h)); } E.show(pre, ...area(b.left, b.top, b.width, b.height)); } if (mode === 'done' && t - posl > .25) { posl = t; status(t); } }
   else { step(dt, t); corridor(t);
     if (t - posl > .25) { posl = t; status(t); } }
   if (!window.NP_HOLD) requestAnimationFrame(frame);
