@@ -74,21 +74,25 @@ function paintTile(n, v, ph, a) {       // v = vizuál nebo null (čeká), a = j
 const slots = {}, seen = new Set(), queue = []; let mine = null, flip = 0, nova = null, ceka = null;
 const alive = s => s && now() - s.start < LIFE, on = n => n > 1 && alive(slots[n]);
 const glow = s => { const a = now() - s.start; return clamp(Math.min(a / .5, (LIFE - a) / 3), 0, 1); };
-const put = (n, v, age, ph) => { slots[n] = { v, start: now() - age, ph: ph || 0 }; if (TEL) return; const st = memory(n); st.fresh = true; st.rozjezd = 44; };
+const put = (n, v, age, ph, i, p) => { slots[n] = { v, start: now() - age, ph: ph || 0, i, p }; if (TEL) return; const st = memory(n); st.fresh = true; st.rozjezd = 44; };
 // nejbližší volná obrazovka, přednost má ta před člověkem
 function pick(x, z, ahead) { const f = S.filter(s => s.n > 1 && !alive(slots[s.n])); if (!f.length) return 0;
   const cost = s => Math.hypot(s.x - x, s.z - z) + (ahead && (s.z - z) * ahead < 1 ? 14 : 0); return f.sort((a, b) => cost(a) - cost(b))[0].n; }
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-function submit(job) {                  // job: { v, x, z, ahead, mine, ph }
-  const n = pick(job.x, job.z, job.ahead); if (!n) { queue.push(job); return 0; } light(n, job); return n; }
-function light(n, job) { put(n, job.v, 0, job.ph);
-  if (job.mine) { const m = mine = { n, od: now(), ok: false }, i = uid(); seen.add(i); net.send(n, { i, n, t: Date.now(), v: job.v }, () => { m.ok = true; }); } }
+function submit(job) {                  // job: { v, x, z, ahead, mine, ph, p } p = kdy člověk stiskl Poslat
+  job.p = job.p || Date.now(); const n = pick(job.x, job.z, job.ahead); if (!n) { if (job.mine) mine = null; queue.push(job); return 0; } light(n, job); return n; }
+function light(n, job) { const i = uid(); put(n, job.v, 0, job.ph, i, job.p);
+  if (job.mine) { const m = mine = { n, od: now(), ok: false, i, job, zprava: { i, n, t: Date.now(), p: job.p, v: job.v } }; seen.add(i); net.send(n, m.zprava, () => { m.ok = true; }); } }
 const net = spojeni(BROKERS, ROOM, (m, old) => {
   if (!m || typeof m.i !== 'string' || seen.has(m.i) || !Number.isInteger(m.n) || m.n < 2 || m.n > N) return;
   const v = anySane(m.v); if (!v) return; if (seen.size > 500) seen.clear(); seen.add(m.i);
   const age = old ? Math.max(0, (Date.now() - m.t) / 1000) : 0; if (!(age < LIFE - 4)) return;
-  if (mine && mine.n === m.n && alive(slots[m.n])) return;           // nobody overwrites my own light on my own phone
-  put(m.n, v, age); if (!old) nova = { n: m.n, t: now() }; if (KIOSK && !old) visit(m.n);
+  // Dva lidé na jedné obrazovce: zůstane ten, kdo stiskl dřív. Všechny telefony i metro rozhodnou stejně.
+  const s = slots[m.n], p = Number.isFinite(m.p) ? m.p : m.t, muj = mine && mine.n === m.n && s && s.i === mine.i;
+  if (alive(s) && s.i && (s.p < p || s.p === p && s.i < m.i)) { if (muj) { const z = mine, posli = () => { if (mine === z) net.send(z.n, z.zprava); }; posli(); setTimeout(posli, 1500); } return; }      // já jsem dřív: zprávu zopakuji, ať na serveru zůstane moje
+  const uhnout = muj && alive(s) ? mine.job : null; put(m.n, v, age, 0, m.i, p);
+  if (uhnout) { mine = null; submit(uhnout); }      // druhý byl dřív: jdu na další volnou nebo do fronty
+  if (!old) nova = { n: m.n, t: now() }; if (KIOSK && !old) visit(m.n);
 });
 
 // ---------- kamera a chůze ----------
@@ -159,8 +163,8 @@ $('send').onclick = () => {
   if (now() - last < 2) return; last = now();
   const v = anySane(Object.assign(JSON.parse(JSON.stringify(vis)), E.pose(pre)));
   $('flash').classList.remove('f'); void $('flash').offsetWidth; $('flash').classList.add('f');
-  if (TEL) { ceka = { v, od: now() }; mine = null; fin = -99; setMode('done'); status(now()); return; }
-  const n = submit({ v, x: eye.x, z: eye.z - 2, ahead: Math.cos(eye.yaw) > 0 ? -1 : 1, mine: true, ph: 0 }); mine = n ? { n } : { n: 0 };
+  if (TEL) { ceka = { v, od: now(), p: Date.now() }; mine = null; fin = -99; setMode('done'); status(now()); return; }
+  const n = submit({ v, x: eye.x, z: eye.z - 2, ahead: Math.cos(eye.yaw) > 0 ? -1 : 1, mine: true, ph: 0 }); if (!n) mine = { n: 0 };
   setMode('corr'); keys.clear(); stick = [0, 0]; clearTimeout(kT);
   if (n) { move = null; Object.assign(eye, face(n)); kT = setTimeout(() => glide(near(n), 4), CALM ? 0 : 1200); } else Object.assign(eye, zacatek());
 };
@@ -203,8 +207,8 @@ function obrazovky(t) {
   col.fill(0); col.set(prvni.svetlo); for (const s of S) { const v = s.n > 1 && on(s.n) ? slots[s.n].v : null; if (!v) continue; const a = glow(slots[s.n]), cs = Forms.colors(v); for (let i = 0; i < 3; i++) col[(s.n - 1) * 3 + i] = a * Math.pow((cs[0][i] + cs[1][i] + cs[2][i] + cs[3][i]) / 4, 2) * .8; }
 }
 function status(t) {
-  if (ceka && net.pripraveno()) { const v = ceka.v; ceka = null; submit({ v, x: S[0].x, z: S[0].z, ahead: -1, mine: true, ph: 0 }); }
-  if (queue.length) { const j = queue[0], n = pick(j.x, j.z, j.ahead); if (n) { queue.shift(); light(n, j); } }
+  if (ceka && net.pripraveno()) { const { v, p } = ceka; ceka = null; submit({ v, p, x: S[0].x, z: S[0].z, ahead: -1, mine: true, ph: 0 }); }
+  if (queue.length) { const j = queue[0], n = pick(j.x, j.z, j.ahead); if (!n) j.po = 0; else if (!j.po) j.po = t + Math.random() * 1.5; else if (t >= j.po) { queue.shift(); light(n, j); } }      // malá náhodná pauza, aby čekající telefony nevyrazily naráz
   if (queue.length > 12) { const i = queue.findIndex(j => !j.mine); if (i >= 0) queue.splice(i, 1); }
   const pos = queue.findIndex(j => j.mine) + 1, left = mine && mine.n && alive(slots[mine.n]) ? Math.ceil(LIFE - (t - slots[mine.n].start)) : 0;
   if (TEL) { hlaseni(t, pos, left); return; }
@@ -219,7 +223,7 @@ const pis = (id, x) => { if ($(id).textContent !== x) $(id).textContent = x; };
 function hlaseni(t, pos, left) {
   const chyba = ceka && t - ceka.od > 12 || mine && !mine.ok && t - mine.od > 12;
   if (mine && !left && !pos) { if (mine.ok) fin = t; mine = null; }
-  const n = mine && mine.ok && left ? mine.n : 0; kde(n); $('mapa').style.visibility = n ? '' : 'hidden';
+  const n = mine && mine.ok && left && t - mine.od > 1.2 ? mine.n : 0; kde(n); $('mapa').style.visibility = n ? '' : 'hidden';
   if (n) { pis('dt', 'Hotovo! Tvůj vizuál je na obrazovce ' + n); pis('dp', cesta(n)); pis('dc', 'Svítí ještě ' + left + ' s'); }
   else if (chyba) { pis('dt', 'Nejde to odeslat'); pis('dp', 'Zkontroluj připojení k internetu. Zkoušíme to dál.'); pis('dc', ''); }
   else if (pos) { pis('dt', 'Všechny obrazovky svítí'); pis('dp', 'Počkej chvilku, jsi ve frontě.'); pis('dc', ''); }
