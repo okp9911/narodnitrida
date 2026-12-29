@@ -7,7 +7,7 @@ import * as Forms from './nastaveni.js';
 
 export const PLAKAT = {
   slovo: 'Animuj',
-  dole: ['Naskenuj a vytvoř', 'vlastní animaci'],
+  dole: ['Naskenuj a vytvoř', 'vlastní vizuál'],
   text: '#ffffff',
   vizual: 'fraktal',     // pozadí: fraktal, mrizky, mycelium nebo zare
 };
