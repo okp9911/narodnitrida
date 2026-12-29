@@ -14,7 +14,7 @@ import { createVizualy } from './vizualy.js';
 const SITE = location.hostname.endsWith('.github.io') ? location.origin + location.pathname : 'https://okp9911.github.io/narodnitrida/';   // adresa v QR kódu
 const LIFE = 60;                                              // kolik sekund světlo žije
 const BROKERS = window.NP_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-const ROOM = 'neurcity-predmet/narodni-trida-7c41/v1';        // společný kanál telefonů a obrazovek
+const ROOM = 'animuj/narodni-trida-7c41/v1';        // společný kanál telefonů a obrazovek
 // Adresa bez konce = koridor metra. #tvorba (tam vede QR kód) = nástroj v telefonu. #obrazovka = koridor s pevnou kamerou, pro projektor.
 
 const $ = id => document.getElementById(id), body = document.body, S = W3.S, N = 12, SA = .5625;
@@ -124,7 +124,7 @@ let phase = 0, prev = now(), vis = Forms.preset('fraktal'); const pre = WIDE.mat
 const aimDot = () => { $('dot').style.left = vis.cx * 100 + '%'; $('dot').style.top = vis.cy * 100 + '%'; };
 const view = $('view'), frameB = $('frame'), aim = e => pad(e);
 view.onpointerdown = e => { view.setPointerCapture(e.pointerId); view.classList.add('on'); aim(e); }; view.onpointermove = e => { if (view.hasPointerCapture(e.pointerId)) aim(e); }; view.onpointerup = view.onpointercancel = () => view.classList.remove('on');
-const FN = { fraktal: 'Fraktál', mrizky: 'Mřížky', mycelium: 'Mycelium', zare: 'Záře' }, MN = { plynuti: 'Plynutí', pulz: 'Pulz', rotace: 'Rotace', vlneni: 'Vlnění', stekani: 'Stékání', dech: 'Dech', skoky: 'Skoky' }, PN = { puvodni: 'původní', mono: 'černobílá', fialova: 'fialová', noc: 'noční modrá', zele: 'růžová', petrol: 'petrolejová', cervena: 'červená', zahrada: 'zelená', svetlo: 'světelná', limetka: 'limetková', ocel: 'ocelová' };
+const FN = { fraktal: 'Fraktál', mrizky: 'Mřížky', mycelium: 'Mycelium', zare: 'Záře', sprej: 'Sprej' }, MN = { plynuti: 'Plynutí', pulz: 'Pulz', rotace: 'Rotace', vlneni: 'Vlnění', stekani: 'Stékání', dech: 'Dech', skoky: 'Skoky' }, PN = { puvodni: 'původní', mono: 'černobílá', fialova: 'fialová', noc: 'noční modrá', zele: 'růžová', petrol: 'petrolejová', cervena: 'červená', zahrada: 'zelená', svetlo: 'světelná', limetka: 'limetková', ocel: 'ocelová' };
 const TUNE = [['shape', 'Tvar'], ['freq', 'Frekvence'], ['warp', 'Deformace'], ['speed', 'Rychlost'], ['soft', 'Měkkost'], ['hue', 'Posun barev'], ['rot', 'Natočení'], ['chroma', 'RGB posun'], ['grain', 'Zrno']];
 const pad = e => { const b = frameB.getBoundingClientRect(); vis.cx = clamp((e.clientX - b.left) / b.width, 0, 1); vis.cy = clamp((e.clientY - b.top) / b.height, 0, 1); aimDot(); $('tip').classList.add('off'); };
 const pics = {}, inks = {}, moves = {}, tune = {}, press = (o, x) => { for (const k in o) o[k].setAttribute('aria-pressed', k === x); };

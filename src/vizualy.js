@@ -12,10 +12,11 @@ import { geometricFractals } from './site/geometric-fractals.js';
 import { glowingGradient } from './site/glowing-gradient.js';
 import { mycelium } from './site/mycelium-pattern.js';
 import { pixelsortGrids } from './site/pixelsort-grids.js';
-import { P, inks } from './nastaveni.js';
+import sprej from './vizualy/sprej.glsl';
+import { P, TEMPO, inks } from './nastaveni.js';
 
 // jeden průchod: barva každého pixelu se spočítá najednou
-const GLSL = {};      // sem patří vlastní vizuál z jednoho shaderu, zatím všechny vznikají v SITE
+const GLSL = { sprej };      // vizuály z jednoho shaderu
 // celé sítě přepsané z TouchDesigneru
 const SITE = { fraktal: geometricFractals, mrizky: pixelsortGrids, mycelium, zare: glowingGradient };
 // výstup sítě: pohyb, natočení, zrcadlení a paleta. Paleta Původní nechá barvy díla.
@@ -43,19 +44,19 @@ export function createVizualy(renderer) {
   // jeden snímek vizuálu v do paměti S
   function step(S, v, t, dt) { S.v = v;
     // hodnoty na obraze dojíždějí za posuvníky, nic neskáče
-    if (S.fresh || !S.c || S.c.f !== v.f) { S.fresh = false; S.prvni = true; S.c = Object.assign({}, v, { z: v.z.slice() }); S.ink = inks(v); S.go = { nt: v.at + t * v.speed, dx: v.dx, dy: v.dy, sp: v.sp }; S.mo = null; }
+    if (S.fresh || !S.c || S.c.f !== v.f) { S.fresh = false; S.prvni = true; S.c = Object.assign({}, v, { z: v.z.slice() }); S.ink = inks(v); S.go = { nt: v.at + t * v.speed * TEMPO, dx: v.dx, dy: v.dy, sp: v.sp }; S.mo = null; }
     const c = S.c, G = S.go, e = 1 - Math.exp(-dt * 9), to = (a, b) => a + (b - a) * e; for (const k in P) c[k] = to(c[k], v[k]); c.z = c.z.map((x, i) => to(x, v.z[i])); S.ink = inks(v).map((q, i) => q.map((x, j) => to(S.ink[i][j], x)));
-    const d = dt * c.speed, m = v.m, T = G.nt += d, i = Math.floor(T * 1.1), h = n => { const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const d = dt * c.speed * TEMPO, m = v.m, T = G.nt += d, i = Math.floor(T * 1.1), h = n => { const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
     if (m === 'plynuti') { const a = .9 + v.z[0] * 3; G.dx += Math.cos(a) * d * .24; G.dy += Math.sin(a) * d * .24; } if (m === 'stekani') G.dy += d * .42; if (m === 'rotace') G.sp += d * .34;
-    const want = { beat: m === 'dech' ? Math.exp(.34 * Math.sin(T * 1.1)) : m === 'skoky' ? .7 + .9 * h(1) : m === 'pulz' ? 1 + .28 * Math.exp(-((T * .7) % 1) * 5) : 1, wave: m === 'vlneni' ? .13 : 0, drip: m === 'stekani' ? .38 : 0, swirl: m === 'rotace' ? 1.3 * Math.sin(T * .5) : 0, shk: m === 'pulz' ? 1 : 0, jx: m === 'skoky' ? h(2) * 1.6 - .8 : 0, jy: m === 'skoky' ? h(3) * 1.6 - .8 : 0, jr: m === 'skoky' ? Math.floor(h(4) * 5 - 2) * Math.PI / 4 : 0 };
-    if (!S.mo) S.mo = want; const M = S.mo, e2 = 1 - Math.exp(-dt * (m === 'skoky' || m === 'pulz' ? 13 : 4)); for (const k in M) M[k] += (want[k] - M[k]) * e2;
+    const want = { beat: m === 'dech' ? Math.exp(.34 * Math.sin(T * 1.1)) : m === 'skoky' ? .7 + .9 * h(1) : m === 'pulz' ? 1 + .14 * Math.sin(Math.PI * ((T * .7) % 1)) ** 2 : 1, wave: m === 'vlneni' ? .13 : 0, drip: m === 'stekani' ? .38 : 0, swirl: m === 'rotace' ? 1.3 * Math.sin(T * .5) : 0, shk: m === 'pulz' ? .5 : 0, jx: m === 'skoky' ? h(2) * 1.6 - .8 : 0, jy: m === 'skoky' ? h(3) * 1.6 - .8 : 0, jr: m === 'skoky' ? Math.floor(h(4) * 5 - 2) * Math.PI / 4 : 0 };
+    if (!S.mo) S.mo = want; const M = S.mo, e2 = 1 - Math.exp(-dt * (m === 'skoky' ? 3.5 : 4)); for (const k in M) M[k] += (want[k] - M[k]) * e2;
     const C = S.ink;
     const U = { uRes: [S.w, S.h], uC: [(c.cx - .5) * 1.125, (.5 - c.cy) * 2], uT: T, uFreq: c.freq, uWarp: c.warp, uSoft: c.soft, uShape: c.shape, uRot: c.rot * Math.PI / 180 + G.sp % (Math.PI * 2) + M.jr, uMir: v.mirror, uBeat: M.beat, uWave: M.wave, uDrip: M.drip, uSwirl: M.swirl, uShk: M.shk, uPh: (T * .7) % 1,
       uDr: [G.dx + M.jx, G.dy + M.jy], sa: c.z.slice(0, 4), sb: c.z.slice(4), c0: C[0], c1: C[1], c2: C[2], c3: C[3], c4: C[4], uDt: dt, uFirst: S.prvni ? 1 : 0 };
     const X = SITE[v.f];
-    if (X) { if (!S.top || S.topf !== v.f) { if (S.top) S.top.uvolni(); S.top = null; S.topf = v.f; } S.top = S.top || sitTop(renderer, kresli, S.w, S.h); if (S.prvni) S.top.vycisti(); const ven = X(S.top, c, T, dt, m === 'pulz' ? Math.exp(-((T * .7) % 1) * 6) : m === 'skoky' ? Math.exp(-((T * 1.1) % 1) * 9) : 0);
+    if (X) { if (!S.top || S.topf !== v.f) { if (S.top) S.top.uvolni(); S.top = null; S.topf = v.f; } S.top = S.top || sitTop(renderer, kresli, S.w, S.h); if (S.prvni) S.top.vycisti(); const ven = X(S.top, c, T, dt, m === 'pulz' ? .45 * Math.sin(Math.PI * ((T * .7) % 1)) ** 2 : m === 'skoky' ? .25 * Math.sin(Math.PI * ((T * 1.1) % 1)) ** 2 : 0);
       renderer.setRenderTarget(S.rt); kresli(nastav(uloz('vystup', () => material(uvod + VYSTUP, JM)), { ...U, uDr: m === 'plynuti' ? [0, 0] : U.uDr, uData: ven.texture, uPuv: v.p === 'puvodni' ? 1 : 0 })); }
-    else { renderer.setRenderTarget(S.rt); kresli(nastav(mat(v.f), U)); }
+    else { renderer.setRenderTarget(S.rt); kresli(nastav(mat(v.f), { ...U, uPuv: v.p === 'puvodni' ? 1 : 0 })); }
     S.prvni = false;
     nastav(rgb, { tDiffuse: S.rt.texture, amount: .03 * c.chroma, angle: .13 }); renderer.setRenderTarget(S.rt2); kresli(rgb); renderer.setRenderTarget(null); }
 

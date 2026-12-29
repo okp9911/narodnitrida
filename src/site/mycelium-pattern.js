@@ -3,8 +3,9 @@
 const RENDER1 = `uniform float tz, F, z0, z1; void main(){ vec2 p = texture2D(A, g).rg; p += vec2(snoise(vec3(p*9.*F, tz)), snoise(vec3(p*9.*F + 7., tz)))*.010;            // noise6
   float n7 = .482 + .5*snoise(vec3(p*1.3 + z0*5., tz)); vec3 col = .544 + .93*vn3(vec3(n7*1.1 + z1*4., p*.35)); float n5 = .658 + .5*snoise(vec3(p*3. + 5., tz)); col = clamp(col, 0., 1.);     // noise7, noise8, noise5
   gl_Position = vec4((p - vec2(.44, .46))*vec2(4.3, 3.5), 0., 1.); gl_PointSize = vel; col = pow(col, vec3(1.6)); vB = vec4((col + .06)*.115/poc*(.5 + clamp(n5, 0., 1.)), 1.); }`;
+import { TEMPO } from '../nastaveni.js';
 export function mycelium(T, c, cas, dt, uder) {
-  const t = cas * .25, D = Math.min(2, dt * 60), z = c.z, velky = T.w > 450;
+  const t = cas * .25, D = Math.min(2, dt * 60) * TEMPO, z = c.z, velky = T.w > 450;
   const start = T.run('pozice', 'start', { tz: t * .2, seed: z[0] * 20 });                                 // ramp1, flip1, reorder1, noise1–3
   const noise4 = T.run('noise', 'noise4', { seed: 4 + z[1] * 30, period: (.34 - .20 * c.shape) / c.freq, harmon: 1 + 2 * c.shape, amp: .5, offset: .5, tz: t * .5, mono: 0, coord: 0 });
   const displace1 = T.run('posun', 'displace1', { w: [.034 * D * (.4 + 1.6 * c.warp), .022 * D * (.4 + 1.6 * c.warp)], stred: .5 }, T.rt('feedback1'), noise4);                 // 0.005

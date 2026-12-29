@@ -1,6 +1,7 @@
 // NASTAVENÍ VIZUÁLŮ: rozsahy posuvníků, palety, výchozí hodnoty. Žádné kreslení.
 const P = { shape: [0, 1, 0], hue: [0, 1, 0], freq: [.3, 3, 1], speed: [0, 2.5, .7], warp: [0, 1, .4], soft: [0, 1, .5], grain: [0, 1, .15], chroma: [0, 1, .1], rot: [-180, 180, 0], cx: [0, 1, .5], cy: [0, 1, .5],
   at: [0, 1e5, 4], dx: [-1e4, 1e4, 0], dy: [-1e4, 1e4, 0], sp: [-1e4, 1e4, 0] };       // at, dx, dy, sp = kde pohyb zrovna je, aby obrazovka navázala na telefon
+const TEMPO = .6;      // celková rychlost všech vizuálů: menší = klidnější
 const MOVES = ['plynuti', 'pulz', 'rotace', 'vlneni', 'stekani', 'dech', 'skoky'];
 // pozadí, hlavní, druhá, akcent, světlo
 const PALS = {
@@ -15,6 +16,7 @@ const PRESET = {
   mrizky:   { m: 'plynuti', p: 'puvodni', warp: .4, soft: .6, shape: .2, grain: .15, chroma: .03, speed: .8 },
   mycelium: { m: 'plynuti', p: 'puvodni', shape: .5, warp: .55, soft: .6, grain: .08, chroma: .02, speed: .8 },
   zare:     { m: 'plynuti', p: 'puvodni', warp: .4, soft: .5, grain: .1, chroma: .03, speed: .9 },
+  sprej:    { m: 'plynuti', p: 'puvodni', shape: .5, warp: .35, soft: .45, grain: .12, chroma: .02, speed: .8 },
 };
 const FORMS = Object.keys(PRESET), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const preset = f => { const v = { f, mirror: 0, z: [0, 0, 0, 0, 0, 0, 0, 0] }; for (const k in P) v[k] = P[k][2]; return Object.assign(v, PRESET[f]); };
@@ -29,4 +31,4 @@ function turn(c, h) { if (!h) return c; const M = Math.max(...c), m = Math.min(.
   const f = n => { const k = (n + H * 6) % 6; return M - d * clamp(Math.min(k, 4 - k), 0, 1); }; return [f(5), f(3), f(1)]; }
 const inks = v => (v.barvy || PALS[v.p]).map(c => turn(rgb(c), v.hue % 1)), colors = v => { const c = inks(v); return [c[0], c[1], c[2], c[0]]; };
 
-export { P, MOVES, PALS, FORMS, PRESET, preset, random, sanitize, inks, colors };
+export { P, TEMPO, MOVES, PALS, FORMS, PRESET, preset, random, sanitize, inks, colors };
