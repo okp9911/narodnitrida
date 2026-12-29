@@ -135,9 +135,9 @@ let toDraw = [], ownInk = false; {
   for (const m of Forms.MOVES) { const b = el('button', '', MN[m]); b.onclick = () => { vis.m = m; mark(); }; moves[m] = b; $('moves').append(b); } mir.onclick = () => { vis.mirror = vis.mirror ? 0 : 1; mark(); };
   // posuvník: název vlevo, vpravo průsvitný proužek a bílá ručka s hodnotou
   const KAM = { hue: 'barvy', chroma: 'barvy', speed: 'pohyb' };
-  for (const [k, n] of TUNE) { const [a, b] = Forms.P[k], l = el('label', 'pos'), d = el('span', 'draha'), h = el('b'), i = el('input'); i.type = 'range'; i.min = a; i.max = b; i.step = (b - a) / 200; i.id = 't-' + k; i.oninput = () => { vis[k] = +i.value; plnost(k); }; d.append(h, i); l.append(el('span', '', n), d); tune[k] = i; rucky[k] = h; $('s-' + (KAM[k] || 'tvar')).append(l); }
+  for (const [k, n] of TUNE) { const [a, b] = Forms.P[k], l = el('label', 'pos'), d = el('span', 'draha'), h = el('b'), i = el('input'); i.type = 'range'; i.min = a; i.max = b; i.step = (b - a) / 200; i.id = 't-' + k; i.oninput = () => { vis[k] = +i.value; plnost(k); }; d.append(h, i); l.append(el('span', '', n), d); tune[k] = i; rucky[k] = h; l.style.order = TUNE.findIndex(x => x[0] === k); $('s-' + (KAM[k] || 'tvar')).append(l); }
   $('s-tvar').append(mir);
-  for (const b of $('zalozky').children) b.onclick = () => { for (const c of $('zalozky').children) { const je = c === b; c.setAttribute('aria-pressed', je); $('s-' + c.dataset.s).classList.toggle('on', je); } }; $('zalozky').firstElementChild.click();
+  $('easy').addEventListener('pointerdown', e => { if (e.target.type === 'range') body.classList.add('meni'); }); for (const u of ['pointerup', 'pointercancel']) addEventListener(u, () => body.classList.remove('meni'));
   mark(); }
 const small = E.make(225, 400);
 function picture() { const f = toDraw.shift(); small.fresh = true; E.warm(small, Forms.preset(f), 3); E.show(small, 0, -44, 150, 267); pics[f].firstChild.getContext('2d').drawImage(cv, 0, cv.height - 180, 150, 155, 0, 0, 150, 155); }
@@ -181,7 +181,7 @@ joy.onpointerup = joy.onpointercancel = () => { stick = [0, 0]; joy.firstElement
 // ---------- vykreslování ----------
 let W = 1, H = 1, q = Math.min(devicePixelRatio || 1, 2), rect = { x: 0, w: 1, h: 1, asp: 1 };
 // náhled 9 : 16: v telefonu vyplní celou plochu, na počítači stojí vedle panelu
-function ramec() { const b = view.getBoundingClientRect(); let w, h, x; if (WIDE.matches) { h = b.height - 56; w = h * 9 / 16; x = 380 + (b.width - 380 - w) / 2; } else { h = Math.max(b.height, b.width * 16 / 9); w = h * 9 / 16; x = (b.width - w) / 2; } Object.assign(frameB.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: (b.height - h) / 2 + 'px' }); }
+function ramec() { const b = view.getBoundingClientRect(); let w, h, x; if (WIDE.matches) { h = b.height - 56; w = h * 9 / 16; x = 430 + (b.width - 430 - w) / 2; } else { h = Math.max(b.height, b.width * 16 / 9); w = h * 9 / 16; x = (b.width - w) / 2; } Object.assign(frameB.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: (b.height - h) / 2 + 'px' }); }
 function layout() { if (mode === 'edit') ramec(); W = innerWidth; H = innerHeight; const w = Math.round(W * q), h = Math.round(H * q); if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); rect = { x: 0, w: W, h: H, asp: W / H }; }
 addEventListener('resize', layout);
 const area = (x, y, w, h) => { return [Math.round(x * q), Math.round((H - y - h) * q), Math.round(w * q), Math.round(h * q)]; };

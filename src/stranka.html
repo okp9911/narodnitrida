@@ -39,23 +39,23 @@ h1,h2{font-family:"Plakat Nadpis","Helvetica Neue",Helvetica,Arial,sans-serif;fo
 #tip{position:absolute;left:50%;top:calc(26px + var(--t));transform:translateX(-50%);width:max-content;margin:0;padding:8px 16px;border-radius:999px;font-size:14px;transition:opacity .5s}#tip.off{opacity:0}
 #sheet{position:absolute;left:16px;right:16px;bottom:16px;border-radius:26px;padding:14px 12px 12px;pointer-events:auto;display:flex;flex-direction:column;gap:12px;max-height:calc(100% - 120px);transition:opacity .25s}
 .taha #sheet{opacity:.12}
+#sheet{transition:opacity .25s,background .25s}.meni #sheet{background:#05050566;-webkit-backdrop-filter:none;backdrop-filter:none}      /* při ladění je panel průhlednější, aby byl vidět výsledek */
 #znak{display:none}
 #easy{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;margin:0 -12px;padding:0 12px}#easy::-webkit-scrollbar{display:none}
 h3{margin:0 0 10px;font:500 13px/1.2 "Plakat Text","Helvetica Neue",Helvetica,Arial,sans-serif;color:#ffffffa6}
-#pics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 3px 0}
+#pics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 3px 2px}
 #pics button{font-size:13px;line-height:1.3;color:#ffffffbf;text-align:center}#pics canvas{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;background:#000;margin-bottom:6px}#pics [aria-pressed=true]{color:#fff}#pics [aria-pressed=true] canvas{box-shadow:0 0 0 2.5px #fff}
-#inks{display:flex;justify-content:space-between;padding:4px 3px 12px}#inks button{width:25px;height:25px;border-radius:50%}#inks [aria-pressed=true]{box-shadow:0 0 0 2.5px #0a0a0a,0 0 0 4.5px #fff}
-#moves{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px}#moves button,#s-tvar .mir{min-height:38px;padding:0 15px;font-size:14px;background:#ffffff24;border-radius:999px}#moves [aria-pressed=true],#s-tvar .mir[aria-pressed=true]{background:#fff;color:#000}
-#s-tvar .mir{width:100%;margin-top:8px}
+#inks{display:flex;justify-content:space-between;padding:5px 3px}#inks button{width:25px;height:25px;border-radius:50%}#inks [aria-pressed=true]{box-shadow:0 0 0 2.5px #0a0a0a,0 0 0 4.5px #fff}
+#moves{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}#moves button,#s-tvar .mir{min-height:38px;padding:0 15px;font-size:14px;background:#ffffff24;border-radius:999px}#moves [aria-pressed=true],#s-tvar .mir[aria-pressed=true]{background:#fff;color:#000}
+#s-tvar .mir{order:99;align-self:end;width:100%;min-height:24px;height:24px;font-size:13px;padding:0}
 /* posuvník: hodnota je napsaná na ručce */
-.pos{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;min-height:36px;font-size:14px}
-.draha{position:relative;height:26px;border-radius:999px;background:#ffffff29}
-.draha b{position:absolute;top:0;left:calc(var(--v,0)*(100% - 48px));width:48px;height:26px;border-radius:999px;background:#fff;color:#000;font:500 12px/26px "Plakat Text","Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
-.draha input{position:absolute;inset:-5px 0;width:100%;height:36px;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y;-webkit-appearance:none;appearance:none}
-.draha input::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:36px}.draha input::-moz-range-thumb{width:48px;height:36px;border:0}
+#easy{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;align-content:start}#easy section{display:contents}#pics,#inks,#moves{grid-column:1/-1;order:-1}h3{display:none}
+.pos{display:block;font-size:13px;line-height:18px}
+.draha{display:block;position:relative;height:24px;border-radius:999px;background:#ffffff29}
+.draha b{position:absolute;top:0;left:calc(var(--v,0)*(100% - 44px));width:44px;height:24px;border-radius:999px;background:#fff;color:#000;font:500 12px/24px "Plakat Text","Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+.draha input{position:absolute;inset:-8px 0 -4px;width:100%;height:36px;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y;-webkit-appearance:none;appearance:none}
+.draha input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:36px}.draha input::-moz-range-thumb{width:44px;height:36px;border:0}
 .draha:focus-within{outline:2px solid #fff;outline-offset:2px}.draha:active{outline:0}
-#zalozky{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:3px;border-radius:999px;background:#ffffff1f}
-#zalozky button{min-height:38px;border-radius:999px;font-size:14px;color:#ffffffcc}#zalozky [aria-pressed=true]{background:#ffffff38;color:#fff}
 .act{display:flex;gap:8px}.act .go{flex:1;padding:0 16px}.act .no{background:#ffffff24;box-shadow:none;padding:0 18px}
 @media(hover:hover){.act .no:hover{background:#ffffff3d}}
 
@@ -85,10 +85,12 @@ h3{margin:0 0 10px;font:500 13px/1.2 "Plakat Text","Helvetica Neue",Helvetica,Ar
 @media(min-width:900px){
  #done{left:auto;right:32px;bottom:32px;width:440px;border-radius:32px}#intro{padding:48px 52px}
  #view{inset:14px}#frame{border-radius:26px;box-shadow:0 0 0 3000px #0009}
- #sheet{left:30px;right:auto;top:30px;bottom:30px;width:350px;max-height:none;padding:26px 22px 22px;gap:18px}#znak{display:block;margin:0;font-size:58px;line-height:.9;letter-spacing:-.045em}#zpet{left:auto;right:30px;top:30px}
- #easy{flex:1;margin:0 -22px;padding:0 22px 18px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),#0000);mask:linear-gradient(#000 calc(100% - 34px),#0000);display:flex;flex-direction:column;gap:20px}#zalozky{display:none}#tip{left:calc(50% + 190px);top:auto;bottom:34px}#pics button{font-size:12px}.pos{min-height:32px}
+ #sheet{left:30px;right:auto;top:30px;bottom:30px;width:400px;max-height:none;padding:24px 22px 22px;gap:18px}#znak{display:block;margin:0;font-size:54px;line-height:.9;letter-spacing:-.045em}#zpet{left:auto;right:30px;top:30px}
+ #easy{flex:1;margin:0 -22px;padding:0 22px 18px;-webkit-mask:linear-gradient(#000 calc(100% - 34px),#0000);mask:linear-gradient(#000 calc(100% - 34px),#0000);gap:12px 18px}#pics canvas{aspect-ratio:60/48}#moves{padding:0 0 4px}#tip{left:calc(50% + 215px);top:auto;bottom:34px}#pics button{font-size:12px}
 }
-@media(max-width:899px){#easy section:not(.on),h3{display:none}#keys{display:none}#joy{display:grid}#hud{flex-wrap:wrap;padding-inline:18px}#hud>div:first-child{flex:1 0 100%}}
+@media(max-width:899px){#sheet{gap:10px;padding:12px;max-height:calc(100% - 170px)}#pics canvas{aspect-ratio:60/36;border-radius:14px;margin-bottom:4px}#pics button{font-size:12px}#moves{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}#moves::-webkit-scrollbar{display:none}#moves button{flex:none;min-height:36px;padding:0 14px}.act .go,.act .no{min-height:52px}
+ #keys{display:none}#joy{display:grid}#hud{flex-wrap:wrap;padding-inline:18px}#hud>div:first-child{flex:1 0 100%}}
+@media(min-width:900px) and (max-height:840px){#sheet{gap:12px;padding:18px 22px}#znak{font-size:44px}#easy{row-gap:7px;padding-bottom:0;-webkit-mask:none;mask:none}#pics canvas{aspect-ratio:60/34;margin-bottom:4px}#moves button{min-height:34px}.act .go,.act .no{min-height:50px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -107,7 +109,6 @@ h3{margin:0 0 10px;font:500 13px/1.2 "Plakat Text","Helvetica Neue",Helvetica,Ar
    <section id="s-pohyb"><h3>Pohyb</h3><div id="moves" role="group" aria-label="Pohyb"></div></section>
    <section id="s-tvar"><h3>Tvar</h3></section>
   </div>
-  <div id="zalozky" role="group" aria-label="Nastavení"><button data-s="vizual">Vizuál</button><button data-s="barvy">Barvy</button><button data-s="pohyb">Pohyb</button><button data-s="tvar">Tvar</button></div>
   <div class="act"><button class="no" id="rand">Překvap mě</button><button class="go" id="send">Poslat na obrazovku</button></div></div>
 </div>
 <div id="intro"><h1>Animuj</h1><div><p>Vytvoř vlastní vizuál a pošli ho na obrazovku v metru.</p><button class="go" id="start">Začít</button></div></div>
