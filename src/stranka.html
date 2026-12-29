@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Neurčitý předmět</title>
+<title>Animuj</title>
 <meta name="claude:search" content="Visual instrument for the unused screens in the corridor of Národní třída metro station. People choose a flat light drawing, colours and motion, shape them with sliders, and the moving image is then sent to one of twelve screens in a walkable 3D model of the corridor.">
-<meta name="description" content="Vytvoř světlo a pošli ho na obrazovku v koridoru stanice Národní třída.">
+<meta name="description" content="Vytvoř vlastní vizuál a pošli ho na obrazovku v koridoru stanice Národní třída.">
 <link rel="icon" href="data:,">
 <meta name="theme-color" content="#050506">
 <style>
@@ -20,7 +20,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 .no{background:var(--chip);border:1px solid var(--line);border-radius:4px;min-height:52px;padding:0 18px}
 
 #intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(24px + var(--t)) 22px calc(24px + var(--b));background:linear-gradient(#0508 0,#0000 35%,#0000 45%,#050506e6 88%);transition:opacity .5s}
-#intro h1{font-size:clamp(46px,14.5vw,104px);line-height:.94;letter-spacing:-.045em;margin:0;font-weight:700}
+#intro h1{font-size:clamp(64px,24vw,132px);line-height:.94;letter-spacing:-.045em;margin:0;font-weight:700;font-family:"Plakat Nadpis","Helvetica Neue",Helvetica,Arial,sans-serif}
 #intro p{font-size:18px;max-width:32ch;margin:0 0 20px;text-wrap:pretty}
 #intro .go{width:100%;max-width:360px}
 
@@ -54,7 +54,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;heigh
 #zpet{position:absolute;z-index:1;left:12px;top:calc(12px + var(--t));min-height:40px;padding:0 14px;font-size:14px;border-radius:4px;background:#17181ccc;pointer-events:auto}
 #done{position:fixed;left:0;right:0;bottom:0;padding:22px 20px calc(20px + var(--b));background:#111215;border-radius:16px 16px 0 0}
 #done>div{display:flex;gap:18px;justify-content:space-between;align-items:center;margin-bottom:18px}
-#done h2{font-size:30px;line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:700;text-wrap:balance}
+#done h2{font-size:28px;line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:700;text-wrap:balance}
 #done p{margin:0 0 6px;font-size:17px;text-wrap:pretty}#dc{color:#a9abb3;font-variant-numeric:tabular-nums}
 #done .go{width:100%}
 #mapa{flex:none;width:132px;height:319px;font:600 11px "Helvetica Neue",Helvetica,Arial,sans-serif}
@@ -77,16 +77,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;heigh
 <body class="intro">
 <canvas id="gl"></canvas>
 <div id="hud" hidden><div><p id="msg" role="status"></p><p id="sub"></p><p id="keys">Chůze: W A S D nebo klik na podlahu. Rozhlížení: tažení myší.</p></div><button class="no" id="again">Vytvořit bez telefonu</button><div id="joy" aria-label="Chůze"><i></i></div></div>
-<div id="join" hidden><canvas id="jq" width="592" height="592"></canvas><p>Naskenuj,<br>vytvoř světlo,<br>pošli ho sem</p></div>
+<div id="join" hidden><canvas id="jq" width="592" height="592"></canvas><p>Naskenuj,<br>vytvoř vizuál,<br>pošli ho sem</p></div>
 <div id="ui" hidden>
  <button id="zpet">Zpět</button>
  <div id="view" aria-label="Náhled, tažením posuneš střed"><div id="frame"><div id="dot"></div><p id="tip">Táhni prstem po obraze</p></div></div>
  <div id="sheet"><div id="easy"><div id="pics" role="group" aria-label="Obraz"></div><div id="inks" role="group" aria-label="Barva"></div><div id="moves" role="group" aria-label="Pohyb"></div><div id="tune"></div></div><div class="act"><button class="no" id="rand">Překvap mě</button><button class="go" id="send">Poslat na obrazovku</button></div></div>
 </div>
-<div id="intro"><h1>Neurčitý<br>předmět</h1><div><p>Obrazovky v koridoru metra Národní třída už nic neprodávají. Vytvoř světlo a pošli ho na jednu z nich.</p><button class="go" id="start">Začít</button></div></div>
+<div id="intro"><h1>Animuj</h1><div><p>Vytvoř vlastní vizuál a pošli ho na obrazovku v metru.</p><button class="go" id="start">Začít</button></div></div>
 <div id="done" hidden><div><div><h2 id="dt" role="status"></h2><p id="dp"></p><p id="dc"></p></div><svg id="mapa" viewBox="0 0 120 290" role="img" aria-label="Mapa koridoru"></svg></div><button class="go" id="dalsi">Vytvořit další</button></div>
 <div id="flash"></div>
-<div id="err" hidden>Tento prohlížeč neumí WebGL, světlo se bohužel nezobrazí. Zkus prosím jiný prohlížeč.</div>
+<div id="err" hidden>Tento prohlížeč neumí WebGL, vizuál se bohužel nezobrazí. Zkus prosím jiný prohlížeč.</div>
 <script>/*APP*/</script>
 </body>
 </html>

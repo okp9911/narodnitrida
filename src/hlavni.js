@@ -6,6 +6,7 @@ import "./knihovny/qrcode.js";
 import { spojeni } from './live.js';
 import * as Forms from './nastaveni.js';
 import { plakat } from './plakat.js';
+import { nactiPisma } from './pisma/pisma.js';
 import * as W3 from './koridor.js';
 import { createVizualy } from './vizualy.js';
 
@@ -59,7 +60,7 @@ const memory = n => mem[n] || (mem[n] = E.make(VELKE ? 450 : 360, VELKE ? 800 : 
 const pres = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const napis = E.material('uniform sampler2D T; uniform vec4 uR; void main(){ gl_FragColor = texture2D(T, (gl_FragCoord.xy - uR.xy)/uR.zw); }', ['T', 'uR'], pres);
 const zhasni = E.material('uniform float uD, uH; uniform vec4 uR; void main(){ vec2 w = (gl_FragCoord.xy - uR.xy)/uR.zw; float l = exp(-pow((w.y - .5)/.0022, 2.))*smoothstep(0., .3, w.x)*smoothstep(1., .7, w.x); gl_FragColor = vec4(vec3(.75, .85, 1.)*l*uH, uD); }', ['uD', 'uH', 'uR'], pres);
-const prvni = TEL ? null : plakat(E, qrTo), plakatT = new THREE.WebGLRenderTarget(TW, TH, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });      // plakát má vlastní obraz, aby se hýbal plynule
+if (TEL) nactiPisma(); const prvni = TEL ? null : plakat(E, qrTo), plakatT = new THREE.WebGLRenderTarget(TW, TH, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });      // plakát má vlastní obraz, aby se hýbal plynule
 function paintTile(n, v, ph, a) {       // v = vizuál nebo null (čeká), a = jas 0–1
   const [x, y] = cell(n), t = now(), uR = [x, y, TW, TH]; if (v) { const st = memory(n);
     for (let i = Math.min(davka, st.rozjezd || 0); i > 0; i--, davka--) E.step(st, v, ph - st.rozjezd-- / 30, 1 / 30);      // rozjezd nového vizuálu po malých kouscích, aby se obraz nezasekl
@@ -202,9 +203,9 @@ function status(t) {
   const pos = queue.findIndex(j => j.mine) + 1, left = mine && mine.n && alive(slots[mine.n]) ? Math.ceil(LIFE - (t - slots[mine.n].start)) : 0;
   if (TEL) { hlaseni(t, pos, left); return; }
   if (pos) say('Všechny obrazovky svítí', 'Jsi ve frontě: ' + pos + '.');
-  else if (left) say('Tvoje světlo svítí na obrazovce ' + mine.n, 'Zhasne za ' + left + ' s'); else if (mine) { mine = null; fin = t; }
-  else if (nova && t - nova.t < 10) say('Nová práce na obrazovce ' + nova.n, 'Najdi ji v koridoru.');
-  else if (t - fin < 8) say('Tvoje světlo zhaslo', 'Nic se neukládá.');
+  else if (left) say('Tvůj vizuál svítí na obrazovce ' + mine.n, 'Zhasne za ' + left + ' s'); else if (mine) { mine = null; fin = t; }
+  else if (nova && t - nova.t < 10) say('Nový vizuál na obrazovce ' + nova.n, 'Najdi ji v koridoru.');
+  else if (t - fin < 8) say('Tvůj vizuál zhasl', 'Nic se neukládá.');
   else say('Naskenuj kód na plakátu', 'V telefonu vytvoříš vizuál a pošleš ho sem.');
 }
 // co ukazuje telefon po odeslání
@@ -213,10 +214,10 @@ function hlaseni(t, pos, left) {
   const chyba = ceka && t - ceka.od > 12 || mine && !mine.ok && t - mine.od > 12;
   if (mine && !left && !pos) { if (mine.ok) fin = t; mine = null; }
   const n = mine && mine.ok && left ? mine.n : 0; kde(n); $('mapa').style.visibility = n ? '' : 'hidden';
-  if (n) { pis('dt', 'Hotovo! Tvoje práce je na obrazovce ' + n); pis('dp', cesta(n)); pis('dc', 'Svítí ještě ' + left + ' s'); }
+  if (n) { pis('dt', 'Hotovo! Tvůj vizuál je na obrazovce ' + n); pis('dp', cesta(n)); pis('dc', 'Svítí ještě ' + left + ' s'); }
   else if (chyba) { pis('dt', 'Nejde to odeslat'); pis('dp', 'Zkontroluj připojení k internetu. Zkoušíme to dál.'); pis('dc', ''); }
   else if (pos) { pis('dt', 'Všechny obrazovky svítí'); pis('dp', 'Počkej chvilku, jsi ve frontě.'); pis('dc', ''); }
-  else if (fin > 0) { pis('dt', 'Tvoje práce zhasla'); pis('dp', 'Každá svítí minutu. Můžeš poslat další.'); pis('dc', ''); }
+  else if (fin > 0) { pis('dt', 'Tvůj vizuál zhasl'); pis('dp', 'Každý svítí minutu. Můžeš poslat další.'); pis('dc', ''); }
   else { pis('dt', 'Odesílám…'); pis('dp', ''); pis('dc', ''); }
 }
 const QMAX = q, QMIN = Math.max(Math.min(1, QMAX), QMAX * .6); let zpet = 0; let fin = -99, posl = 0, slow = 0, tick = 0;
