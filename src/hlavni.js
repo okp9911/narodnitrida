@@ -5,11 +5,12 @@ import * as THREE from 'three';
 import "./knihovny/qrcode.js";
 import { spojeni } from './live.js';
 import * as Forms from './nastaveni.js';
+import { plakat } from './plakat.js';
 import * as W3 from './koridor.js';
 import { createVizualy } from './vizualy.js';
 
 // ===================== NASTAVENÍ =====================
-const SITE = location.hostname.endsWith('.github.io') ? location.origin + location.pathname : 'https://okp9911.github.io/neurcity-predmet/';   // adresa v QR kódu
+const SITE = location.hostname.endsWith('.github.io') ? location.origin + location.pathname : 'https://okp9911.github.io/narodnitrida/';   // adresa v QR kódu
 const LIFE = 60;                                              // kolik sekund světlo žije
 const BROKERS = window.NP_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const ROOM = 'neurcity-predmet/narodni-trida-7c41/v1';        // společný kanál telefonů a obrazovek
@@ -32,17 +33,18 @@ const VELKE = WIDE.matches || KIOSK, AW = VELKE ? 3072 : 1536, AH = VELKE ? 4095
 const atlas = new THREE.WebGLRenderTarget(AW, AH, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });      // anisotropy = ostrý obraz i při pohledu ze strany
 const fill = renderer => { renderer.setClearColor(0x000000, 1); renderer.clear(); };
 
-function qrTo(x, X, Y, S) {
-  const q = qrcode(0, 'L'); q.addData(SITE + '#tvorba'); q.make(); const n = q.getModuleCount(), c = S / (n + 8);
-  x.fillStyle = '#fff'; x.fillRect(X, Y, S, S); x.fillStyle = '#050506';
-  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(X + (k + 4) * c - .3, Y + (r + 4) * c - .3, c + .6, c + .6);
+// QR kód se zaoblenými tvary: body splývají do kapek, tři rohové značky jsou zaoblené čtverce
+function qrTo(x, X, Y, S, okraj = 4) {
+  const q = qrcode(0, 'L'); q.addData(SITE + '#tvorba'); q.make(); const n = q.getModuleCount(), c = S / (n + 2 * okraj), X0 = X + okraj * c, Y0 = Y + okraj * c;
+  const kus = (a, b, w, h, r, barva) => { x.fillStyle = barva; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); }, roh = (r, k) => (r < 7 || r > n - 8) && k < 7 || r < 7 && k > n - 8, je = (r, k) => r >= 0 && k >= 0 && r < n && k < n && !roh(r, k) && q.isDark(r, k);
+  kus(X, Y, S, S, S * .1, '#fff');
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (je(r, k)) { const u = je(r - 1, k), d = je(r + 1, k), l = je(r, k - 1), p = je(r, k + 1), R = c * .5, z = c * .02; kus(X0 + k * c - z, Y0 + r * c - z, c + 2 * z, c + 2 * z, [u || l ? 0 : R, u || p ? 0 : R, d || p ? 0 : R, d || l ? 0 : R], '#15110c'); }
+  for (const [r, k] of [[0, 0], [0, n - 7], [n - 7, 0]]) { const a = X0 + k * c, b = Y0 + r * c; kus(a, b, 7 * c, 7 * c, 1.7 * c, '#15110c'); kus(a + c, b + c, 5 * c, 5 * c, 1.0 * c, '#fff'); kus(a + 2 * c, b + 2 * c, 3 * c, 3 * c, .8 * c, '#15110c'); }
 }
 qrTo($('jq').getContext('2d'), 0, 0, 592);
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); return c; };
 const ostre = t => { t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
 const platno = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; return t; };
-const label = platno(canvas(1024, 2048, x => { x.scale(1024 / 576, 2); x.fillStyle = '#fff'; x.font = '700 112px "Helvetica Neue",Helvetica,Arial'; try { x.letterSpacing = '-5px'; } catch (e) {}
-  x.fillText('Neurčitý', 44, 150); x.fillText('předmět', 44, 254); qrTo(x, 48, 440, 480); try { x.letterSpacing = '0px'; } catch (e) {} x.fillStyle = '#fff'; x.font = '500 38px "Helvetica Neue",Helvetica,Arial'; x.fillText('Naskenuj a vytvoř světlo', 48, 978); }));
 const signT = platno(canvas(1024, 256, x => { x.fillStyle = '#f3a32a'; x.fillRect(0, 0, 1024, 256); x.fillStyle = '#fbf0d6'; x.fillRect(262, 0, 500, 150); x.fillStyle = '#16130f'; x.textAlign = 'center';
   x.font = '700 132px Helvetica,Arial'; for (const [t, X] of [['2', 131], ['1', 893]]) { x.fillStyle = '#fff'; x.beginPath(); x.arc(X, 150, 84, 0, 7); x.fill(); x.fillStyle = '#16130f'; x.fillText(t, X, 197); }
   x.font = '500 40px Helvetica,Arial'; x.fillText('Kolej', 131, 48); x.fillText('Kolej', 893, 48); x.fillText('Směr', 380, 90); x.fillText('Směr', 644, 90); x.font = '700 46px Helvetica,Arial'; x.fillText('Černý Most', 392, 218); x.fillText('Zličín', 672, 218); }));
@@ -57,16 +59,15 @@ const memory = n => mem[n] || (mem[n] = E.make(VELKE ? 450 : 360, VELKE ? 800 : 
 const pres = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const napis = E.material('uniform sampler2D T; uniform vec4 uR; void main(){ gl_FragColor = texture2D(T, (gl_FragCoord.xy - uR.xy)/uR.zw); }', ['T', 'uR'], pres);
 const zhasni = E.material('uniform float uD, uH; uniform vec4 uR; void main(){ vec2 w = (gl_FragCoord.xy - uR.xy)/uR.zw; float l = exp(-pow((w.y - .5)/.0022, 2.))*smoothstep(0., .3, w.x)*smoothstep(1., .7, w.x); gl_FragColor = vec4(vec3(.75, .85, 1.)*l*uH, uD); }', ['uD', 'uH', 'uR'], pres);
+const prvni = TEL ? null : plakat(E, qrTo), plakatT = new THREE.WebGLRenderTarget(TW, TH, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });      // plakát má vlastní obraz, aby se hýbal plynule
 function paintTile(n, v, ph, a) {       // v = vizuál nebo null (čeká), a = jas 0–1
   const [x, y] = cell(n), t = now(), uR = [x, y, TW, TH]; if (v) { const st = memory(n);
     for (let i = Math.min(davka, st.rozjezd || 0); i > 0; i--, davka--) E.step(st, v, ph - st.rozjezd-- / 30, 1 / 30);      // rozjezd nového vizuálu po malých kouscích, aby se obraz nezasekl
     E.step(st, v, ph, clamp(t - (lastT[n] || 0), .004, .14)); lastT[n] = t; E.show(mem[n], x, y, TW, TH, atlas); } else { E.misto(x, y, TW, TH, atlas); fill(renderer); }
-  if (n === 1 && a) E.kresli(E.nastav(napis, { T: label, uR }));
   const cis = n > 1 && { T: cislo(n), uR: [x + TW * .05, y + TH * .03, TW * .3, TH * .1266] };
   E.kresli(E.nastav(zhasni, { uD: 1 - a, uH: (1 - a) * (.55 + .25 * Math.sin(t * .9 + n * 1.7)), uR }));
   if (cis) E.kresli(E.nastav(napis, cis));
 }
-const ENTRY = { ...Forms.preset('fraktal'), freq: 1, warp: .4, chroma: 0, f: 'vrstevnice', barvy: ['#15110c', '#c98a0a', '#ee8a1e', '#e8b99a', '#f3f8f1'], grain: .08, speed: .2 };      // podklad pod QR kódem
 
 // ---------- systém: přidělování obrazovek, fronta, konec života ----------
 const slots = {}, seen = new Set(), queue = []; let mine = null, flip = 0, nova = null, ceka = null;
@@ -103,7 +104,7 @@ const scan = n => { const s = S[n - 1], d = W3.SH * .58 / Math.tan(vfov(rect.asp
 const glide = (to, sec) => { let dy = to.yaw - eye.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); move = { a: { ...eye }, b: { ...to, yaw: eye.yaw + dy }, t: now(), d: CALM ? .01 : sec }; };
 let kT; const home = () => rect.asp < 1 ? { x: 0, y: 1.72, z: 3, yaw: 0, pitch: -.02 } : { ...PHOTO };
 
-const zacatek = () => rect.asp < 1 ? near(1) : { x: -.3, y: 1.7, z: -.75, yaw: -.52, pitch: -.045 };      // první pohled: QR kód se dá hned naskenovat
+const zacatek = () => rect.asp < 1 ? near(1) : { x: -1.2, y: 1.6, z: -2.3, yaw: -.96, pitch: -.025 };      // první pohled: QR kód se dá hned naskenovat
 const visit = n => { glide(near(n), 3); clearTimeout(kT); kT = setTimeout(() => glide(home(), 4), 10000); };
 function step(dt, t) {
   if (move) { const k = Math.min(1, (t - move.t) / move.d), e = k * k * k * (k * (k * 6 - 15) + 10); for (const q in eye) eye[q] = move.a[q] + (move.b[q] - move.a[q]) * e; if (k >= 1) move = null; return; }
@@ -177,10 +178,10 @@ let W = 1, H = 1, q = Math.min(devicePixelRatio || 1, 2), rect = { x: 0, w: 1, h
 function layout() { W = innerWidth; H = innerHeight; const w = Math.round(W * q), h = Math.round(H * q); if (cv.width !== w || cv.height !== h) renderer.setSize(w, h, false); rect = { x: 0, w: W, h: H, asp: W / H }; }
 addEventListener('resize', layout);
 const area = (x, y, w, h) => { return [Math.round(x * q), Math.round((H - y - h) * q), Math.round(w * q), Math.round(h * q)]; };
-const col = new Float32Array(36), U = { uE: { value: camera.position }, uAt: { value: atlas.texture }, uSg: { value: ostre(signT) }, uC: { value: col }, uLit: { value: 1 }, uExpo: { value: 1 }, uPap: { value: 4 } }; if (!TEL) W3.loadKoridor(U).then(m => scene.add(m));      // telefon model nenačítá, je rychlejší
+const col = new Float32Array(36), U = { uE: { value: camera.position }, uAt: { value: atlas.texture }, uPl: { value: plakatT.texture }, uSg: { value: ostre(signT) }, uC: { value: col }, uLit: { value: 1 }, uExpo: { value: 1 }, uPap: { value: 4 } }; if (!TEL) W3.loadKoridor(U).then(m => scene.add(m));      // telefon model nenačítá, je rychlejší
 let first = true;
 function corridor(t) {
-  if (first || t - malovano > .03) { malovano = t; davka = 3; obrazovky(t); }      // obrazovky nejvýš 30× za sekundu, chůze plynule
+  if (first || t - malovano > .03) { malovano = t; davka = 3; if (first || Math.abs(eye.z - S[0].z) < 9 || flip % 4 === 0) prvni.zivot(t); E.misto(0, 0, TW, TH, plakatT); prvni.kresli([0, 0, TW, TH], t); obrazovky(t); renderer.setRenderTarget(null); }      // obrazovky nejvýš 30× za sekundu, chůze plynule
   camera.position.set(eye.x, eye.y, eye.z); camera.rotation.set(eye.pitch, -eye.yaw, 0); camera.fov = vfov(rect.asp) * 180 / Math.PI; camera.aspect = rect.asp; camera.updateProjectionMatrix();
   renderer.setViewport(...area(0, 0, W, H)); fill(renderer); renderer.render(scene, camera);
   if (nahrat.length && !TEL && tick % 20 === 0) { small.fresh = true; E.step(small, Forms.preset(nahrat.shift()), 1, .02); renderer.setRenderTarget(null); }      // shadery vizuálů se připraví předem
@@ -190,9 +191,9 @@ function obrazovky(t) {
   const act = S.map(s => s.n).filter(on).sort((a, b) => Math.abs(S[a - 1].z - eye.z) - Math.abs(S[b - 1].z - eye.z)), todo = new Set(first ? S.map(s => s.n) : [...(VELKE ? [...act.slice(0, 2), ...(act.length > 5 ? [0, 1] : [0]).map((i, _, a) => act[2 + (flip * a.length + i) % Math.max(1, act.length - 2)] || 1)] : [act[0] || 1, act[1 + flip % Math.max(1, act.length - 1)] || 1]), 1 + flip % N, ...(flip % 2 ? [1] : [])]); if (!act.length && flip % 3) { flip++; return; }     // nic nesvítí: kreslí se jen občas
   flip++; first = false;
   const posledni = [...todo].pop(); atlas.texture.generateMipmaps = false;
-  for (const n of todo) { atlas.texture.generateMipmaps = n === posledni; const s = slots[n]; if (n === 1) paintTile(1, ENTRY, t, 1); else if (on(n)) paintTile(n, s.v, s.ph + t - s.start, glow(s)); else paintTile(n, null, 0, 0); }
+  for (const n of todo) { atlas.texture.generateMipmaps = n === posledni; const s = slots[n]; if (n === 1) { E.misto(...cell(1), TW, TH, atlas); prvni.kresli([...cell(1), TW, TH], t); } else if (on(n)) paintTile(n, s.v, s.ph + t - s.start, glow(s)); else paintTile(n, null, 0, 0); }
   renderer.setRenderTarget(null);
-  col.fill(0); for (const s of S) { const v = s.n === 1 ? ENTRY : on(s.n) ? slots[s.n].v : null; if (!v) continue; const a = s.n === 1 ? .8 : glow(slots[s.n]), cs = Forms.colors(v); for (let i = 0; i < 3; i++) col[(s.n - 1) * 3 + i] = a * Math.pow((cs[0][i] + cs[1][i] + cs[2][i] + cs[3][i]) / 4, 2) * .8; }
+  col.fill(0); col.set(prvni.svetlo); for (const s of S) { const v = s.n > 1 && on(s.n) ? slots[s.n].v : null; if (!v) continue; const a = glow(slots[s.n]), cs = Forms.colors(v); for (let i = 0; i < 3; i++) col[(s.n - 1) * 3 + i] = a * Math.pow((cs[0][i] + cs[1][i] + cs[2][i] + cs[3][i]) / 4, 2) * .8; }
 }
 function status(t) {
   if (ceka && net.pripraveno()) { const v = ceka.v; ceka = null; submit({ v, x: S[0].x, z: S[0].z, ahead: -1, mine: true, ph: 0 }); }
@@ -204,7 +205,7 @@ function status(t) {
   else if (left) say('Tvoje světlo svítí na obrazovce ' + mine.n, 'Zhasne za ' + left + ' s'); else if (mine) { mine = null; fin = t; }
   else if (nova && t - nova.t < 10) say('Nová práce na obrazovce ' + nova.n, 'Najdi ji v koridoru.');
   else if (t - fin < 8) say('Tvoje světlo zhaslo', 'Nic se neukládá.');
-  else say('Naskenuj kód na první obrazovce', 'V telefonu vytvoříš vizuál a pošleš ho sem.');
+  else say('Naskenuj kód na plakátu', 'V telefonu vytvoříš vizuál a pošleš ho sem.');
 }
 // co ukazuje telefon po odeslání
 const pis = (id, x) => { if ($(id).textContent !== x) $(id).textContent = x; };

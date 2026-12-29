@@ -7,7 +7,6 @@ import { RGBShiftShader } from 'three/addons/shaders/RGBShiftShader.js';   // ho
 import { FilmShader } from 'three/addons/shaders/FilmShader.js';           // hotový efekt z three.js
 import sum from 'glsl-noise/simplex/3d.glsl';                    // open source: webgl-noise, MIT
 import spolecne from './vizualy/_spolecne.glsl';
-import vrstevnice from './vizualy/_vrstevnice.glsl';
 import { sitTop } from './site/top.js';
 import { geometricFractals } from './site/geometric-fractals.js';
 import { glowingGradient } from './site/glowing-gradient.js';
@@ -16,7 +15,7 @@ import { pixelsortGrids } from './site/pixelsort-grids.js';
 import { P, inks } from './nastaveni.js';
 
 // jeden průchod: barva každého pixelu se spočítá najednou
-const GLSL = { vrstevnice };
+const GLSL = {};      // sem patří vlastní vizuál z jednoho shaderu, zatím všechny vznikají v SITE
 // celé sítě přepsané z TouchDesigneru
 const SITE = { fraktal: geometricFractals, mrizky: pixelsortGrids, mycelium, zare: glowingGradient };
 // výstup sítě: pohyb, natočení, zrcadlení a paleta. Paleta Původní nechá barvy díla.

@@ -44,7 +44,7 @@ void main(){ P = position; Nn = normal; U = b; K = m; Lt = l; gl_Position = proj
 
 const F = n => n.toFixed(3);
 const FS = `varying vec3 P; varying vec3 Nn; varying vec2 U; varying float K; varying vec3 Lt;
-uniform vec3 uE; uniform sampler2D uAt, uSg; uniform vec3 uC[12]; uniform float uLit,uExpo; uniform int uPap;
+uniform vec3 uE; uniform sampler2D uAt, uSg, uPl; uniform vec3 uC[12]; uniform float uLit,uExpo; uniform int uPap;
 const float OA=${F(OA)}, OB=${F(OB)}; const float GX = ${F(GX)}, FW = ${F(FW)}, R = ${F(R)}, YC = ${F(YC)};
 float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -97,7 +97,7 @@ void main(){ vec3 V=P-uE; float dist=length(V); V/=dist; vec3 N=normalize(Nn); i
   else if(m==5){ c=trace(P+N*.02,reflect(V,N),.12+min(length(fwidth(N))*.8,.7))*.55+.10*L+.25*screens(P,N); }
   else if(m==6) c=vec3(3.4,3.6,3.4)*uLit;
   else if(m==7) c=vec3(.75,.77,.72)*L*.8;
-  else if(m==8){ vec2 pole=vec2(4.,3.), bu=vec2(mod(floor(Lt.x+.5),4.),floor(floor(Lt.x+.5)/4.)); c=pow(textureGrad(uAt,clamp(U*pole-bu,.004,.996)/pole+bu/pole,dFdx(U),dFdy(U)).rgb,vec3(1.75))*1.55; c+=trace(P+N*.02,reflect(V,N),0.)*(.05+.6*fre); }
+  else if(m==8){ vec2 pole=vec2(4.,3.), bu=vec2(mod(floor(Lt.x+.5),4.),floor(floor(Lt.x+.5)/4.)); vec2 q=U*pole-bu, gx=dFdx(U), gy=dFdy(U); c=bu==vec2(0.)?textureGrad(uPl,clamp(q,.002,.998),gx*pole,gy*pole).rgb:textureGrad(uAt,clamp(q,.004,.996)/pole+bu/pole,gx,gy).rgb; c=pow(c,vec3(1.75))*1.55; c+=trace(P+N*.02,reflect(V,N),0.)*(.05+.6*fre)*(bu==vec2(0.)?.4:1.); }
   else if(m==10) c=pow(texture2D(uSg,U).rgb,vec3(2.2))*1.25;
   else if(m==16) c=vec3(1.25,1.12,.86)*(.55+.35*smoothstep(1.1,2.,P.y))+.10*fre;
   else { vec3 al=m==11?vec3(.55,.52,.47):m==12?(P.y<.34?vec3(.02):vec3(.56,.26,.006)):m==13?vec3(.60,.61,.61):m==14?vec3(.45,.40,.33):m==15?vec3(.42,.02,.02):vec3(.02); c=al*L; if(m==13||m==15) c+=.06*fre; }
